@@ -30,7 +30,7 @@ describe("on the invoice", () => {
 		expect(html).toContain('class="monzo second"');
 		expect(html).toContain("Pay £200.00 with Monzo");
 		expect(html).not.toMatch(/a\.monzo\.second\{[^}]*color:var\(--accent\)/);
-		expect(html).toMatch(/\.quickpay a\.monzo\.second\{color:#fff;background:linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\)/);
+		expect(html).toMatch(/\.quickpay a\.monzo\.second\{color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\)/);
 	});
 	it("in every theme and mode (the accent it takes is the theme's own)", () => {
 		for (const t of INVOICE_THEMES)
@@ -66,12 +66,16 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 	it("in Monzo's colours: a coral gradient, white words, no stripes, M's or sky (8 Nov 2026)", () => {
 		const html = page(bankSettings);
 		expect(html).toContain('<a aria-describedby="quickpay-help" class="monzo" href="https://monzo.me/novacane/100.00?d=NS-0007" rel="noopener">Pay £100.00 with Monzo</a>');
-		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{color:#fff;background:linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#FF6A4D 64%,var\(--accent\)\) 55%,color-mix\(in srgb,#FF9459 55%,var\(--accent2\)\) 100%\)/);
+		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#FF6A4D 64%,var\(--accent\)\) 55%,color-mix\(in srgb,#FF9459 55%,var\(--accent2\)\) 100%\)/);
 		for (const gone of ["mzgap", "mzwash", "mzcorners", "mzshine", "mzgrain", "nvsky", "M4.244"]) expect(html).not.toContain(gone);
 		// (it comes after the theme's own button style, so it wins; a rise on hover, still for less motion)
 		expect(html.lastIndexOf(".quickpay a.monzo.second{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
 		expect(html).toMatch(/\.quickpay a\.monzo:hover,\.quickpay a\.monzo\.second:hover\{filter:none;transform:translateY\(-1px\)/);
 		expect(html).toContain("@media (prefers-reduced-motion:reduce){.paynow a.monzo{transition:none}");
+		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light, the hammered-glass texture drawn as SVG, and a
+		// nebula glow in the theme's two colours; still, and gone in forced colours)
+		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*radialGradient[^}]*--cg-neb:radial-gradient\([^}]*var\(--accent2\)[^}]*var\(--accent\)/);
+		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-tex:none;--cg-neb:none}}");
 	});
 	it("the pay buttons centred under the amount; the card button in Stripe's look, tinted with the theme (8 Nov 2026)", () => {
 		const html = invoiceDocument(invoice, [], "deposit", bankSettings, "2026-10-16", { page: { cardForm: "<form><button>Pay by card</button></form>", nonce: "n" } });
@@ -80,7 +84,7 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 		expect(html).toContain(".quickpay .paynow{margin:0;justify-content:center}");
 		expect(html).not.toMatch(/\.quickpay[^{]*\{[^}]*flex-end/);
 		// (Stripe's blurple, a little of the theme's two colours mixed in; white words, a padlock before them)
-		expect(html).toMatch(/\.quickpay \.paynow form button\{[^}]*color:#fff;background:linear-gradient\(180deg,color-mix\(in srgb,#7A73FF 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#635BFF 55%,var\(--accent2\)\) 100%\)/);
+		expect(html).toMatch(/\.quickpay \.paynow form button\{[^}]*color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(180deg,color-mix\(in srgb,#7A73FF 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#635BFF 55%,var\(--accent2\)\) 100%\)/);
 		expect(html).toMatch(/\.paynow form button::before\{content:"";[^}]*mask:url\("data:image\/svg\+xml,/);
 		expect(html.lastIndexOf(".quickpay .paynow form button{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
 	});
