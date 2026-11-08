@@ -30,7 +30,7 @@ describe("on the invoice", () => {
 		expect(html).toContain('class="monzo second"');
 		expect(html).toContain("Pay £200.00 with Monzo");
 		expect(html).not.toMatch(/a\.monzo\.second\{[^}]*color:var\(--accent\)/);
-		expect(html).toMatch(/\.quickpay a\.monzo\.second\{color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\)/);
+		expect(html).toMatch(/\.quickpay a\.monzo\.second\{--cg-tex:url\("[^"]*"\) 0 0\/64px 64px;color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\)/);
 	});
 	it("in every theme and mode (the accent it takes is the theme's own)", () => {
 		for (const t of INVOICE_THEMES)
@@ -66,7 +66,7 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 	it("in Monzo's colours: a coral gradient, white words, no stripes, M's or sky (8 Nov 2026)", () => {
 		const html = page(bankSettings);
 		expect(html).toContain('<a aria-describedby="quickpay-help" class="monzo" href="https://monzo.me/novacane/100.00?d=NS-0007" rel="noopener">Pay £100.00 with Monzo</a>');
-		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#FF6A4D 64%,var\(--accent\)\) 55%,color-mix\(in srgb,#FF9459 55%,var\(--accent2\)\) 100%\)/);
+		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{--cg-tex:url\("[^"]*"\) 0 0\/64px 64px;color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#FF6A4D 64%,var\(--accent\)\) 55%,color-mix\(in srgb,#FF9459 55%,var\(--accent2\)\) 100%\)/);
 		for (const gone of ["mzgap", "mzwash", "mzcorners", "mzshine", "mzgrain", "nvsky", "M4.244"]) expect(html).not.toContain(gone);
 		// (it comes after the theme's own button style, so it wins; a rise on hover, still for less motion)
 		expect(html.lastIndexOf(".quickpay a.monzo.second{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
@@ -74,13 +74,19 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 		expect(html).toContain("@media (prefers-reduced-motion:reduce){.paynow a.monzo{transition:none}");
 		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light and a faint stone relief drawn as SVG;
 		// still, and gone in forced colours)
-		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*feDiffuseLighting[^}]*--cg-neb:linear-gradient\(transparent,transparent\)\}/);
+		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-neb:linear-gradient\(transparent,transparent\)\}/);
+		// (the stone's shading in each button's own colour, never black or white: its own texture on each)
+		for (const sel of [/\.paynow form button,\.quickpay \.paynow form button\{--cg-tex:url\("data:image\/svg\+xml,([^"]+)"\)/, /\.quickpay a\.monzo\.second\{--cg-tex:url\("data:image\/svg\+xml,([^"]+)"\)/]) {
+			const svg = decodeURIComponent(html.match(sel)[1]);
+			expect(svg).toContain("feDiffuseLighting");
+			expect(svg).not.toMatch(/values="0 0 0 0 (0|1) 0 0 0 0 (0|1) 0 0 0 0 (0|1) /);
+		}
 		// (rock, not cloud: no soft round glows in it)
 		// (the stone in each button's own colour: laid on in overlay, never grey)
 		expect(html).toMatch(/\.paynow form button,\.quickpay \.paynow form button\{[^}]*background-blend-mode:normal,overlay,normal,normal;/);
 		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{[^}]*background-blend-mode:normal,overlay,normal,normal;/);
 		expect(html.match(/:root\{--cg-sheen[^}]*\}/)[0]).not.toContain("radial");
-		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-tex:none;--cg-neb:none}}");
+		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-neb:none}");
 	});
 	it("the pay buttons centred under the amount; the card button in Stripe's look, tinted with the theme (8 Nov 2026)", () => {
 		const html = invoiceDocument(invoice, [], "deposit", bankSettings, "2026-10-16", { page: { cardForm: "<form><button>Pay by card</button></form>", nonce: "n" } });
