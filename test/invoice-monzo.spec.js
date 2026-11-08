@@ -76,6 +76,9 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 		// still, and gone in forced colours)
 		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*feDiffuseLighting[^}]*--cg-neb:linear-gradient\(transparent,transparent\)\}/);
 		// (rock, not cloud: no soft round glows in it)
+		// (the stone in each button's own colour: laid on in overlay, never grey)
+		expect(html).toMatch(/\.paynow form button,\.quickpay \.paynow form button\{[^}]*background-blend-mode:normal,overlay,normal,normal;/);
+		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{[^}]*background-blend-mode:normal,overlay,normal,normal;/);
 		expect(html.match(/:root\{--cg-sheen[^}]*\}/)[0]).not.toContain("radial");
 		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-tex:none;--cg-neb:none}}");
 	});
