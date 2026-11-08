@@ -72,9 +72,11 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 		expect(html.lastIndexOf(".quickpay a.monzo.second{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
 		expect(html).toMatch(/\.quickpay a\.monzo:hover,\.quickpay a\.monzo\.second:hover\{filter:none;transform:translateY\(-1px\)/);
 		expect(html).toContain("@media (prefers-reduced-motion:reduce){.paynow a.monzo{transition:none}");
-		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light, the hammered-glass texture drawn as SVG, and a
-		// nebula glow in the theme's two colours; still, and gone in forced colours)
-		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*radialGradient[^}]*--cg-neb:radial-gradient\([^}]*var\(--accent2\)[^}]*var\(--accent\)/);
+		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light, crystal facets drawn as SVG, and a sharp glint;
+		// still, and gone in forced colours)
+		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*stroke-linejoin[^}]*--cg-neb:linear-gradient\(115deg,/);
+		// (mineral, not cloud: no soft round glows in it)
+		expect(html.match(/:root\{--cg-sheen[^}]*\}/)[0]).not.toContain("radial");
 		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-tex:none;--cg-neb:none}}");
 	});
 	it("the pay buttons centred under the amount; the card button in Stripe's look, tinted with the theme (8 Nov 2026)", () => {
