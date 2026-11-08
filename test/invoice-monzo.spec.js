@@ -72,10 +72,10 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 		expect(html.lastIndexOf(".quickpay a.monzo.second{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
 		expect(html).toMatch(/\.quickpay a\.monzo:hover,\.quickpay a\.monzo\.second:hover\{filter:none;transform:translateY\(-1px\)/);
 		expect(html).toContain("@media (prefers-reduced-motion:reduce){.paynow a.monzo{transition:none}");
-		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light, crystal facets drawn as SVG, and a sharp glint;
+		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light and a faint stone relief drawn as SVG;
 		// still, and gone in forced colours)
-		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*stroke-linejoin[^}]*--cg-neb:linear-gradient\(115deg,/);
-		// (mineral, not cloud: no soft round glows in it)
+		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-tex:url\("data:image\/svg\+xml,[^"]*feDiffuseLighting[^}]*--cg-neb:linear-gradient\(transparent,transparent\)\}/);
+		// (rock, not cloud: no soft round glows in it)
 		expect(html.match(/:root\{--cg-sheen[^}]*\}/)[0]).not.toContain("radial");
 		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-tex:none;--cg-neb:none}}");
 	});
