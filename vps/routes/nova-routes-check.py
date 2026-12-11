@@ -342,18 +342,7 @@ bt, bs = (b + ["", ""])[0:2]
 route(G, "backup", "Nightly backup", "ok" if bs.strip() == "0" else "slow",
       f"Last backup {bt.strip() or 'unknown'}." if bs.strip() == "0" else f"The last backup failed (status {bs.strip()}).")
 
-# ---------------------------------------------------------------- Outreach
-paused = os.path.exists("/root/outreach/auto/PAUSED")
-lastlog = sh("tail -1 /root/outreach/auto/engine.log").strip()
-m = re.match(r"(\d{4}-\d\d-\d\d)T[\d:.]+Z (.*)", lastlog)
-lastlog = (f"last: {m.group(2)} ({m.group(1)})" if m else lastlog)[:140]
-# (errors in the last 24 hours only: old ones, e.g. the dead Claude key on 16 Nov, don't count)
-cutoff = (NOW - timedelta(hours=24)).isoformat()[:19]
-out_err = str(sum(1 for l in sh("tail -200 /root/outreach/auto/engine.log").splitlines()
-                  if l[:19] >= cutoff and re.search(r"error|fail", l, re.I)))
-route("email", "outreach", "Outreach campaign", "idle" if paused else ("slow" if out_err not in ("", "0") else "ok"),
-      "Paused." if paused else ("Running (sends from the studio's Gmail), with errors in its log." if out_err not in ("", "0") else "Running; sends from the studio's Gmail."),
-      lastlog)
+# (Outreach campaign: deleted 23 Nov 2026 on the owner's word, so no lane for it)
 
 # ---------------------------------------------------------------- History (24 h) and the file
 hist = {}
@@ -395,8 +384,8 @@ print("routes:", ", ".join(f"{r['id']}={r['state']}" for r in routes))
 
 # ---------------------------------------------------------------- Telling the owner (18 Nov 2026)
 # The owner asked: an email when there's a bottleneck (one per new problem, never every run), and a
-# digest three times a day (morning, afternoon, end of day: nova-routes-digest.timer runs this with
-# --digest). Sent from the studio's Gmail (nova-gmail): the VPS can't use the mail ports.
+# digest once a day (08:00 London since 23 Nov 2026, the owner: "just make it for once a day";
+# nova-routes-digest.timer runs this with --digest). Sent from the studio's Gmail (nova-gmail): the VPS can't use the mail ports.
 import html as _html, sys
 from zoneinfo import ZoneInfo
 

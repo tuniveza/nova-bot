@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nova Fixer</title>
+<meta name="theme-color" content="#06040D">
+<link rel="icon" href="/agent/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/agent/apple-touch-icon.png">
+<link rel="manifest" href="/nova-fixer/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nova Fixer">
+<!-- Nova Fixer (30 Oct 2026, the user: "can you remove the backend from the nova phone and nova desk put that into
+     another web app called nova fixer" … "nova fixer should be indepdently seperate app from nova phone and nova
+     desk"). Nova's own workings, the Backend that was in both: Index, Manual, Computer, Console and Observatory. Its
+     own page, shell and files; never opened inside Nova Phone or Nova Desk, which only link here. The same server,
+     sign-in (Portal's), data and themes. One screen on phones and computers: the tools along the top, the one in use
+     under them (fixer.js). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@110..125,700..900&family=Saira:wght@400..700&family=Source+Code+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="/shared/themes.css">
+<link rel="stylesheet" href="/nova-fixer/fixer.css">
+<script src="/shared/spectrum.js"></script>
+<script src="/shared/themes.js"></script>
+<!-- the chosen theme (the same as Nova Phone's and Nova Desk's) and the device's form (html[data-form]) -->
+<script src="/shared/look.js"></script>
+<script src="/shared/badge.js" defer></script>
+<script src="/shared/manual.js" defer></script>
+<script src="/nova-fixer/fixer.js" defer></script>
+</head>
+<body>
+<div class="nf">
+  <header class="nf-top">
+    <a class="nf-brand" href="/nova-fixer/" aria-label="Nova Fixer, its first tool">
+      <svg class="nf-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" class="m1"/><path d="M27.5 20.5 13 35" class="m2"/><path d="M26.2 13.4a8.4 8.4 0 1 0 8.4 8.4" class="m3"/><path d="M38 4.6 39 8 42.4 9 39 10 38 13.4 37 10 33.6 9 37 8z" class="m4"/></svg>
+      <span class="nf-names"><small>Nova</small><b>Nova Fixer</b></span>
+    </a>
+    <!-- The tools, one tap each (the Backend's places, with their names); the Manual is its own button beside them -->
+    <nav class="nf-tools" id="nf-tools" aria-label="Tools">
+      <a class="nf-tool" href="#index" data-tool="index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 2 4-7 3 2"/><circle cx="4" cy="17" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="13" cy="14" r="1.8"/><circle cx="17" cy="7" r="1.8"/></svg><span>Index</span></a>
+      <a class="nf-tool" href="#computer" data-tool="computer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M6 11h2.5l1.5-3 2 5 1.5-3h4.5M9 20h6M12 16v4"/></svg><span>Computer</span></a>
+      <a class="nf-tool" href="#console" data-tool="console"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></svg><span>Console</span></a>
+      <a class="nf-tool" href="#observatory" data-tool="observatory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 19a6 6 0 0 1 12 0M12 13V9M12 9l5-5 1.5 1.5-5 5"/><path d="M19 13.5l.5 1 1 .5-1 .5-.5 1-.5-1-1-.5 1-.5z"/></svg><span>Observatory</span></a>
+      <nova-manual class="nf-manual"></nova-manual>
+    </nav>
+    <div class="nf-side">
+      <nova-portal-badge compact></nova-portal-badge>
+      <!-- (back to the app you use on this device: Nova Phone on a phone, Nova Desk on a computer) -->
+      <a class="nf-home" id="nf-home" href="/agent/">Nova Desk</a>
+    </div>
+  </header>
+  <main class="nf-main" id="nf-main">
+    <p class="nf-note" id="nf-note" role="status" hidden></p>
+    <iframe class="nf-frame" id="nf-frame" title="Tool" hidden></iframe>
+  </main>
+</div>
+</body>
+</html>

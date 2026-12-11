@@ -155,6 +155,7 @@ import { STATES as INBOX_STATES, handleInboxForStaff, labelsInUse, stateCounts, 
 import { handleSocialForStaff } from "./social.js";
 import { handleFunnelForStaff } from "./funnel.js";
 import { handleMoneyForStaff } from "./money.js";
+import { handleContractsForStaff } from "./contracts.js";
 import { handleGoogleForStaff } from "./google/index.js";
 import { handleDeskForStaff } from "./desk.js";
 import { handleTidyForStaff } from "./tidy.js";
@@ -226,6 +227,11 @@ export async function handleApp(request, env, ctx, answer) {
   // The outreach funnel (src/funnel.js): approving, starting and its settings are for an admin in a browser
   if (route === "/funnel" || route.startsWith("/funnel/")) {
     const answer = await handleFunnelForStaff(request, env, me, route);
+    if (answer) return answer;
+  }
+  // Contracts and agreements (src/contracts.js): sending, reminding, cancelling and removing are for an admin in a browser
+  if (route === "/contracts" || route.startsWith("/contracts/")) {
+    const answer = await handleContractsForStaff(request, env, me, route);
     if (answer) return answer;
   }
   // Money (src/money.js): invoices, payments and expenses; approving, voiding and settings are for an admin in a browser
@@ -563,6 +569,25 @@ async function voice(request, env) {
   if (!audio.byteLength) return json({ error: "No audio" }, 400);
   // About a minute at most
   if (audio.byteLength > 1500000) return json({ error: "Too long" }, 413);
+  // On the VPS: its own voice service (vps/voice/server.py, Whisper on the server, nothing saved), as the
+  // website's /listen does. Workers AI only exists on Cloudflare, so without this every recording failed there
+  // (the user, 30 Oct 2026: "fix the microphone functionality across the entire nova phone").
+  if (env.VOICE_URL && env.VOICE_KEY) {
+    try {
+      const res = await fetch(env.VOICE_URL.replace(/\/$/, "") + "/listen", {
+        method: "POST",
+        headers: { "Content-Type": "audio/wav", Authorization: `Bearer ${env.VOICE_KEY}` },
+        body: audio,
+        signal: AbortSignal.timeout(30_000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`voice service ${res.status} ${data.error || ""}`);
+      return json({ text: String(data.text || "").trim() });
+    } catch (err) {
+      console.log("Voice command: listening failed:", String(err));
+      return json({ error: "Nova couldn't write down what you said just now. Try again in a minute." }, 503);
+    }
+  }
   // The recording as base64 text, which Whisper wants
   let binary = "";
   // Build it a piece at a time (one big step can overflow)

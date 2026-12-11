@@ -43,6 +43,7 @@ import { publicUrl } from "./nova/booking.js";
 import { emailRecipients, mailReady, pickSender, sendEmail } from "./enquiries.js";
 import { readTime } from "./uk-time.js";
 import { fanPage } from "./fans.js";
+import { outreachPaused } from "./outreach-pause.js";
 
 export const AUDIENCES = ["fans", "clients", "everyone"];
 const AUDIENCE_NAMES = { fans: "fans", clients: "studio clients", everyone: "fans and studio clients" };
@@ -793,7 +794,8 @@ export async function handleUnsubscribe(request, env) {
 // old sign-up counters cleared.
 export async function campaignsOnSchedule(env, at = Date.now()) {
   if (!campaignsReady(env)) return null;
-  const { results } = await env.DB.prepare(`${SELECT} WHERE c.status = 'scheduled' AND (c.send_at IS NULL OR c.send_at <= ?) ORDER BY c.id`).bind(new Date(at).toISOString()).all();
+  // Outreach paused (src/outreach-pause.js): no batches go; the lists keep their place for after Run all
+  const { results } = (await outreachPaused(env)) ? { results: [] } : await env.DB.prepare(`${SELECT} WHERE c.status = 'scheduled' AND (c.send_at IS NULL OR c.send_at <= ?) ORDER BY c.id`).bind(new Date(at).toISOString()).all();
   let sent = 0;
   for (const row of results) {
     sent += await sendBatch(env, row).catch((err) => {

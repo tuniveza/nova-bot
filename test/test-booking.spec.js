@@ -320,7 +320,8 @@ describe("clean-up", () => {
     }
     // The real booking is untouched
     const kept = await getBooking(env, real.booked.id);
-    expect(kept.status).toBe("booked");
+    // (held: not paid, so not booked)
+    expect(kept.status).toBe("hold");
     expect(fakes.google.events.has(kept.event_id)).toBe(true);
   });
 

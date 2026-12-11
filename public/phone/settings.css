@@ -1,0 +1,151 @@
+/* Nova Phone: Settings (settings.js). The theme's colours only; phone.css's parts first. */
+.settings-status { display: grid; gap: 10px; }
+.settings-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.settings-line > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.settings-line svg.i { width: 16px; height: 16px; color: var(--hi); }
+.settings-news { margin: 0; font-size: 14px; color: var(--text); }
+.settings-news b { color: var(--soft); font-weight: 600; }
+.settings-more { justify-self: start; min-height: 44px; padding: 0 4px; }
+.settings-hint { margin: -6px 4px 0; }
+.settings-switches { gap: 8px; }
+/* the themes: round orbs in each theme's own colours, the name under it */
+.settings-look { display: grid; gap: 14px; }
+.settings-look > p { margin: 0; }
+.settings-orbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 6px; }
+.settings-orb { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 76px; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: var(--text); font: 600 13px/1.25 var(--f-body); text-align: center; overflow-wrap: anywhere; }
+.settings-orb:active { background: rgba(var(--hi-rgb), .1); }
+.settings-orb-dot { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 30% 26%, var(--ob, var(--hi)) 0%, var(--oa, var(--accent)) 42%, var(--oc, var(--accent-3)) 74%, var(--od, var(--void)) 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 6px 16px -8px var(--oa, var(--accent)); }
+.settings-orb[aria-checked="true"] { color: var(--bright); }
+.settings-orb[aria-checked="true"] .settings-orb-dot { box-shadow: 0 0 0 3px var(--void), 0 0 0 5px var(--hi), 0 6px 16px -8px var(--oa, var(--accent)); }
+/* the glass (cosmo-glass.js): a little pane of each over the theme's night sky, its name under it */
+.settings-glass-box { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(var(--hi-rgb), .12); }
+.settings-glass-box > p { margin: 0; }
+.settings-glass-title { font: 600 14px/1.3 var(--f-body); color: var(--soft); }
+.settings-glass { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px 6px; }
+.settings-glass-pick { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 76px; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: var(--text); font: 600 13px/1.25 var(--f-body); text-align: center; white-space: nowrap; }
+.settings-glass-pick:active { background: rgba(var(--hi-rgb), .1); }
+.settings-glass-pick[aria-checked="true"] { color: var(--bright); }
+.settings-glass-sw { position: relative; width: 58px; height: 42px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 26% 30%, var(--hi) 0 16%, transparent 17%), radial-gradient(circle at 78% 78%, var(--accent) 0 24%, transparent 25%), radial-gradient(1px 1px at 60% 22%, #fff 50%, transparent 51%), linear-gradient(160deg, var(--accent-3), var(--void)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.settings-glass-pick[aria-checked="true"] .settings-glass-sw { box-shadow: 0 0 0 3px var(--void), 0 0 0 5px var(--hi); }
+.settings-glass-sw::after { content: ""; position: absolute; inset: 7px 6px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .3); background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 66%, transparent), color-mix(in srgb, var(--void) 58%, transparent)); }
+/* the Nova tiles' finishes: a little tile face wearing each */
+.settings-combo-sw::after { border-radius: 9px; background: radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--hi) 55%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, var(--void)), var(--void)); }
+.settings-combo-sw[data-c="ironfall"]::after { background: url("tex/meteor.png") 0 0 / 48px 48px, radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--hi) 55%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, var(--void)), var(--void)); }
+.settings-combo-sw[data-c="impact"]::after { background: url("tex/tektite.png") 0 0 / 32px 32px, radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--hi) 55%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, var(--void)), var(--void)); }
+.settings-combo-sw[data-c="moonrock"]::after { background: url("tex/tektite.png") 0 0 / 32px 32px, linear-gradient(rgba(40, 42, 48, .42), rgba(40, 42, 48, .42)), radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--hi) 55%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, var(--void)), var(--void)); }
+.settings-combo-sw[data-c="halo"]::after { background: radial-gradient(130% 62% at 50% -12%, rgba(255, 255, 255, .34), rgba(255, 255, 255, .07) 62%, transparent 63%), radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--hi) 55%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, var(--void)), var(--void)); }
+/* the tiles' icons: the four drawings as named buttons, and small chips for their optional colouring, light and form */
+.settings-icons-pick { place-items: center; min-height: 48px; padding: 8px 10px; border: 1px solid rgba(var(--hi-rgb), .14); white-space: nowrap; }
+.settings-icons-pick .settings-glass-name { white-space: nowrap; }
+.settings-icons-pick[aria-checked="true"] { border-color: var(--hi); box-shadow: 0 0 0 1px var(--hi); }
+.settings-icon-sub { margin-top: 4px !important; }
+.settings-icon-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-icon-opt { min-height: 40px; padding: 0 12px; border: 1px solid rgba(var(--hi-rgb), .18); border-radius: 999px; background: rgba(var(--hi-rgb), .06); color: var(--text); font: 600 13px/1 var(--f-body); white-space: nowrap; }
+.settings-icon-opt[aria-checked="true"] { border-color: var(--hi); background: rgba(var(--hi-rgb), .18); color: var(--bright); }
+/* the Icons previews: a mini Portal tile wearing the set, colouring, light and form a choice would give
+   (the same values as cosmo-glass.css's icon options) */
+.cg-pv { position: relative; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+.cg-pv::before, .cg-pv::after { display: none !important; }
+.cg-pv svg { width: 23px; height: 23px; overflow: visible; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .42)) drop-shadow(0 -.5px 0 rgba(255, 255, 255, .28)); }
+.settings-icons-pick .cg-pv { width: 40px; height: 40px; border-radius: 11px; }
+.settings-icons-pick .cg-pv svg { width: 33px; height: 33px; }
+.settings-icons-pick { gap: 6px; padding-block: 10px; }
+.settings-icon-opt { display: inline-flex; align-items: center; gap: 7px; padding-left: 5px; }
+.settings-icon-row[hidden] { display: none; }
+.cg-pv[data-pal="1"] { --ia: color-mix(in oklch, var(--tint) 78%, #fff); --ib: color-mix(in oklch, var(--tint) 55%, #0a0614); --ic: color-mix(in oklch, var(--tint) 52%, #fff); --ig: color-mix(in oklch, var(--tint) 92%, #fff); }
+.cg-pv[data-pal="2"] { --ia: color-mix(in oklch, var(--tint) 55%, #fff); --ib: color-mix(in oklch, var(--tint) 62%, #0a0614); --ic: #FFF7EC; --ig: color-mix(in oklch, var(--tint) 75%, var(--hi)); }
+.cg-pv[data-pal="3"] { --ia: rgba(255, 255, 255, .94); --ib: color-mix(in oklch, #fff 55%, var(--tint)); --ic: #fff; --ig: #fff; }
+.cg-pv[data-pal="4"] { --ia: var(--tint); --ib: color-mix(in oklch, var(--tint) 40%, #0a0614); --ic: color-mix(in oklch, var(--tint) 45%, #fff); --ig: var(--tint); }
+.cg-pv[data-pal="5"] { --ia: color-mix(in oklch, var(--soft) 70%, var(--tint)); --ib: color-mix(in oklch, var(--tint) 40%, var(--void)); --ic: #fff; --ig: var(--soft); }
+.cg-pv[data-pal="6"] { --ia: color-mix(in oklch, var(--gold) 80%, var(--tint)); --ib: color-mix(in oklch, var(--gold) 45%, #3a2208); --ic: #fff4d6; --ig: var(--gold); }
+.cg-pv[data-pal="7"] { --ia: color-mix(in oklch, #dde2ea 85%, var(--tint)); --ib: #3a3f48; --ic: #ffffff; --ig: #b4bcc8; }
+.cg-pv[data-pal="8"] { --ia: color-mix(in oklch, var(--tint) 40%, var(--void)); --ib: color-mix(in oklch, var(--void) 85%, var(--tint)); --ic: color-mix(in oklch, var(--tint) 55%, #fff); --ig: var(--tint); }
+.cg-pv[data-pal="9"] { --ia: color-mix(in oklch, var(--tint) 85%, #fff); --ib: var(--accent-2); --ic: var(--soft); --ig: var(--lilac); }
+.cg-pv[data-pal="10"] { --ia: color-mix(in oklch, var(--tint) 45%, #fff); --ib: color-mix(in oklch, var(--tint) 70%, #0a0614); --ic: #fff; --ig: color-mix(in oklch, var(--tint) 40%, #fff); }
+.cg-pv[data-light="1"] svg { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .42)) drop-shadow(0 -.5px 0 rgba(255, 255, 255, .28)); }
+.cg-pv[data-light="2"] svg { filter: none; }
+.cg-pv[data-light="3"] svg { filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .45)); }
+.cg-pv[data-light="4"] svg { filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, .5)) drop-shadow(0 1px 0 rgba(255, 255, 255, .25)); }
+.cg-pv[data-light="5"] svg { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.cg-pv[data-light="6"] svg { filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .6)) drop-shadow(0 1px 0 rgba(0, 0, 0, .4)); }
+.cg-pv[data-light="7"] svg { filter: drop-shadow(0 0 1.5px color-mix(in oklch, var(--tint) 70%, transparent)) drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
+.cg-pv[data-light="8"] svg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--soft) 45%, transparent)) drop-shadow(0 1px 0 rgba(0, 0, 0, .3)); }
+.cg-pv[data-form="1"] svg * { fill: none !important; }
+:where(.cg-pv[data-form="1"] svg *) { stroke: var(--ia); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.settings-custom { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(var(--hi-rgb), .12); }
+.settings-sliders { display: grid; gap: 10px; min-width: 0; }
+/* sliders: a 44px place to put your thumb, the track showing what it does */
+.settings-slider { display: grid; gap: 4px; min-width: 0; }
+.settings-slider > span { display: flex; justify-content: space-between; gap: 10px; font: 600 14px/1.3 var(--f-body); color: var(--soft); }
+.settings-slider output { color: var(--muted); font-weight: 500; }
+.settings-slider input[type="range"] { width: 100%; height: 44px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; }
+.settings-slider input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--track, linear-gradient(90deg, var(--accent), var(--hi))); }
+.settings-slider input[type="range"]::-moz-range-track { height: 10px; border-radius: 5px; background: var(--track, linear-gradient(90deg, var(--accent), var(--hi))); }
+.settings-slider input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -8px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--void), 0 2px 6px rgba(0, 0, 0, .5); -webkit-appearance: none; appearance: none; }
+.settings-slider input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--void), 0 2px 6px rgba(0, 0, 0, .5); }
+/* music */
+.settings-music, .settings-chat { display: grid; gap: 14px; }
+.settings-music > p, .settings-chat > p, .settings-chat > .field { margin: 0; }
+.settings-seed { display: grid; gap: 2px; }
+.settings-seed b { font: 700 20px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: .08em; color: var(--bright); overflow-wrap: anywhere; }
+.settings-code { display: grid; gap: 10px; }
+/* Apps and links */
+details.settings-links > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; font-weight: 700; color: var(--bright); cursor: pointer; overflow-wrap: anywhere; }
+details.settings-links > summary::-webkit-details-marker { display: none; }
+details.settings-links[open] > summary { margin-bottom: 10px; }
+.settings-link-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.settings-link-list > li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid rgba(var(--hi-rgb), .1); overflow-wrap: anywhere; }
+.settings-link-list > li:first-child { border-top: 0; }
+.settings-link-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.settings-link-top b { color: var(--bright); margin-right: 4px; }
+.settings-link-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.settings-link-url a, .settings-link-url code { min-width: 0; overflow-wrap: anywhere; word-break: break-all; }
+.settings-link-url code { font: 13px/1.4 var(--f-mono, ui-monospace, monospace); color: var(--muted); }
+/* install */
+.settings-steps { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 8px; line-height: 1.5; }
+.settings-steps b { color: var(--bright); }
+/* ---- Smaller theme orbs, so every theme shows at once without scrolling (the user, 29 Oct 2026: "shrink the theme
+   color icons so they all fit into one screen"): five to a row on an upright phone, each name still on one
+   line ---- */
+.settings-orbs { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px 2px; }
+.settings-orb { gap: 4px; min-height: 0; padding: 4px 0; font-size: 11px; letter-spacing: -.01em; white-space: nowrap; overflow-wrap: normal; }
+.settings-orb-dot { width: 34px; height: 34px; }
+.settings-orb[aria-checked="true"] .settings-orb-dot { box-shadow: 0 0 0 2px var(--void), 0 0 0 4px var(--hi), 0 6px 16px -8px var(--oa, var(--accent)); }
+/* (Custom keeps its full-size orb beside its sliders) */
+.settings-custom .settings-orb { font-size: 13px; }
+.settings-custom .settings-orb-dot { width: 44px; height: 44px; }
+/* ---- The Icons and the Nova tiles' glass and finish in two columns on an upright phone, two by two (the user, 29 Oct
+   2026: "put the 4 theme icons into 2 columns and 2 rows … the same for glass and finish combos"); a phone on its
+   side keeps them in one row, so Settings stays short there ---- */
+@media not ((orientation: landscape) and (max-height: 500px)) { .settings-glass { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Settings in tabs (the user, 30 Oct 2026: "tab categorize each section rather then it being an endless
+   scroll"): the tabs under the first card, staying at the top while a tab's settings scroll; each tab spaced like
+   the page was ---- */
+.settings-tabs { position: sticky; top: 0; z-index: 3; }
+.settings-tabs .seg-a { min-height: 42px; font-size: 14.5px; }
+.settings-tab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.settings-tab[hidden] { display: none; }
+/* (the first card small, the user, 30 Oct 2026: "why is the scanning card with build numbers on the settings section
+   gigantic; i want as much on one screen as possible in the settings"): slim padding, small type, the scan one line
+   that wraps if it must, and Lately and your visits a small link at the end */
+.settings-status.card { gap: 4px; padding: 10px 14px; }
+.settings-status .settings-line { gap: 2px 12px; font-size: 13px; }
+.settings-status .settings-line svg.i { width: 14px; height: 14px; }
+.settings-status .settings-news { font-size: 13px; line-height: 1.4; }
+.settings-scan { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.settings-scan svg.i { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--hi); }
+.settings-scan b { color: var(--soft); font-weight: 600; }
+.settings-status.card { display: flex; flex-direction: column; }
+.settings-status.card > * { margin: 0; }
+.settings-more-link { display: inline-flex; align-items: center; min-height: 32px; margin: -6px 0; color: var(--hi); font-weight: 600; white-space: nowrap; text-decoration: none; }
+/* (and the whole page a little tighter, so more of a tab shows at once) */
+.page-in:has(> .settings-tabs) { gap: 10px; }
+.settings-tab { gap: 10px; }
+
+/* (Nova tiles → Shade: each swatch the tile face darker by its amount, its lit edge as bright) */
+.settings-shade-sw::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; }
+.settings-shade-sw[data-sh="deep"]::before { background: rgba(4, 2, 14, .34); }
+.settings-shade-sw[data-sh="midnight"]::before { background: rgba(4, 2, 14, .54); }
+.settings-shade-sw[data-sh="void"]::before { background: rgba(4, 2, 14, .72); }
+.settings-shade-sw::after { z-index: 2; }

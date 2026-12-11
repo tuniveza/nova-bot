@@ -1,5 +1,5 @@
 [Unit]
-Description=Nova Routes digest for the owner (morning, afternoon, end of day)
+Description=Nova Routes digest for the owner (once a day, 08:00 London)
 After=network-online.target
 
 [Service]

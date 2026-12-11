@@ -1,0 +1,548 @@
+/* Nova Phone: Money (money.js), the Invoicer made for the phone. Only what phone.css doesn't already have; the
+   theme's colours only, the same on every engine. */
+
+/* words under a part: set in a little from the edge, as the headings are */
+.money-say { margin: -4px 4px 0; overflow-wrap: anywhere; }
+.card .money-say, .sheet .money-say { margin: 0; }
+
+/* buttons with longer words: a little smaller on a narrow phone, never onto a second line */
+.btn.money-small { min-height: 48px; padding: 0 12px; font-size: 14px; }
+.btn.money-fit { padding: 0 12px; font-size: clamp(14px, 4.2vw, 16px); }
+
+/* the list: a dot and words where a reminder or receipt waits for an admin */
+.money-waits { display: flex; align-items: center; gap: 6px; color: var(--warn) !important; font-size: 13px !important; }
+.money-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.row.money-missing { box-shadow: inset 4px 0 0 var(--warn); }
+
+/* one invoice */
+.money-head .money-sumline, .money-sumline { margin: 8px 0 0; color: var(--bright); font-weight: 600; overflow-wrap: anywhere; }
+.card p.money-real { margin: 4px 0 0; }
+.money-stages label { padding: 0 4px; font-size: 14px; }
+.money-stages label.money-auto { color: var(--soft); }
+.money-now { position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--hi); }
+/* (a narrow phone: the four stages two by two, so none is squashed) */
+@media (max-width: 359px) { .money-stages { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+
+/* the invoice (and the email, and the live preview) at its full height, inside the page */
+.money-doc { position: relative; height: var(--h, 420px); border-radius: 16px; overflow: hidden; background: rgba(var(--deep-rgb), .6); border: 1px solid rgba(var(--hi-rgb), .12); }
+.money-doc iframe { display: block; width: 100%; height: var(--h, 420px); border: 0; background: transparent; }
+.money-doc.money-zoomed iframe { transform: scale(var(--z, 1)); transform-origin: 0 0; }
+
+.money-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.money-h { margin: 0; font: 700 18px/1.3 var(--f-display); color: var(--bright); }
+.money-mail, .money-look { display: grid; gap: 14px; }
+.money-mail > *, .money-look > * { margin: 0 !important; }
+.money-quote { padding: 12px 14px; border-radius: 14px; border: 1px dashed rgba(var(--warn-rgb), .5); background: rgba(var(--deep-rgb), .5); }
+.money-quote p { margin: 0 0 6px !important; }
+.money-quote p:last-child { margin: 0 !important; }
+
+/* the look: each colour a round chip with its band and accent, side by side and onto the next line (label.money-sw:
+   the invoice list's swipeable rows are li.money-sw too, and these mustn't reach them, 2 Nov 2026) */
+.money-themes { display: flex; flex-wrap: wrap; gap: 8px; }
+label.money-sw { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid rgba(var(--hi-rgb), .2); background: rgba(var(--deep-rgb), .6); font: 600 15px/1 var(--f-body); color: var(--text); white-space: nowrap; cursor: pointer; }
+label.money-sw input { position: absolute; opacity: 0; pointer-events: none; }
+label.money-sw i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--b, var(--deep)) 50%, var(--a, var(--hi)) 50%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+label.money-sw:has(input:checked) { border-color: var(--hi); background: rgba(var(--hi-rgb), .18); color: var(--bright); }
+label.money-sw:has(input:focus-visible) { outline: 2px solid var(--hi); outline-offset: 2px; }
+.money-star { color: var(--gold, var(--hi)); font-weight: 700; }
+
+/* a button the address asked for: shown, briefly */
+.money-flash { box-shadow: 0 0 0 3px var(--hi), 0 0 18px -2px var(--hi) !important; transition: box-shadow .3s; }
+
+/* a reminder or receipt in the history */
+.money-rem { display: grid; gap: 8px; }
+.money-rem > * { margin: 0 !important; }
+
+/* a new invoice: each line's amount, and the live preview */
+.line.money-amt { margin: 0; }
+.money-lines { display: grid; gap: 10px; }
+.money-sums { margin: 0; padding: 0; border-top: 0; }
+.money-live { display: grid; gap: 12px; }
+.money-live .h { margin-top: 6px; }
+
+/* a row of buttons and the words that explain them */
+.money-tools { display: grid; gap: 10px; }
+.money-tools > .money-say { margin: 0 4px; }
+/* (Settings' at-a-glance card: two facts a row, so the form starts on the first screen) */
+.money-glance .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+
+/* An invoice's three steps (Create, Look, Send): tabs at its top in Nova Phone's tab look (Portal's, today.css),
+   one row of three, upright and sideways; kept at the top of the screen while its step scrolls, so the next step
+   is always one tap away. Each step's parts are spaced as the page's are. */
+.money-tabs { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 16px; background: rgba(var(--deep-rgb), .96); border: 1px solid rgba(var(--hi-rgb), .16); }
+.money-tab { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 12px; color: var(--muted); font: 600 clamp(12px, 3.6vw, 15px)/1.1 var(--f-body); text-align: center; white-space: nowrap; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.money-tab:active { background: rgba(var(--hi-rgb), .12); }
+.money-tab[aria-current="page"] { background: rgba(var(--hi-rgb), .22); color: var(--bright); }
+.money-tab b { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(var(--hi-rgb), .16); font: 700 11px/1 var(--f-body); }
+.money-tab[aria-current="page"] b { background: var(--hi); color: var(--on-hi); }
+/* (a stage that's done: its tick in the good colour) */
+.money-tab.money-done b { background: rgba(var(--ok-rgb), .22); color: var(--ok); }
+.money-tab.money-done[aria-current="page"] b { background: var(--ok); color: var(--deep, #000); }
+/* The stage system (the user, 29 Oct 2026: "guide you should be a stage system … where you can see it all happening on
+   one screen"): each stage says where you are, the invoice itself is at the top of every stage, drawn again as it
+   changes, and each stage ends with the way on to the next */
+.money-stagehead { margin: 0; color: var(--muted); font-size: 13px; }
+.money-stagehead b { color: var(--hi); font-weight: 700; }
+.btn.money-next { justify-content: center; }
+.money-peek { position: relative; display: grid; gap: 6px; padding: 8px 10px 10px; border-radius: 16px; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--deep-rgb), .55); }
+.money-peekline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; font-size: 13px; color: var(--muted); }
+.money-peekline b { color: var(--bright); font-size: 14px; }
+.money-peekline:empty { display: none; }
+.money-peek .money-doc { height: clamp(96px, 16vh, 150px); border-radius: 10px; }
+.money-peek .money-doc::after { content: ""; position: absolute; inset: auto 0 0; height: 34px; background: linear-gradient(transparent, rgba(var(--deep-rgb), .9)); pointer-events: none; }
+.money-peektap { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 16px 14px; border: 0; border-radius: inherit; background: none; color: var(--bright); font: 600 12px/1 var(--f-body); cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.money-peektap span { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 99px; background: rgba(var(--deep-rgb), .85); border: 1px solid rgba(var(--hi-rgb), .22); }
+.money-peektap svg.i { width: 15px; height: 15px; }
+.money-peektap:active span { background: rgba(var(--hi-rgb), .25); }
+/* (shown whole: over the whole screen, the invoice fitted to it) */
+.money-peek.big { position: fixed; inset: 0; z-index: 60; align-content: start; justify-items: center; padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: var(--void); }
+.money-peek.big .money-doc { width: var(--w, 100%); height: var(--h, 420px); }
+.money-peek.big .money-doc::after, .money-peek.big .money-peektap { display: none; }
+.money-peek.big .money-peekline { justify-self: stretch; padding-right: 54px; min-height: 44px; }
+html.money-whole .app > .top, html.money-whole .app > .tabs { visibility: hidden; }
+.money-peekclose { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 1; }
+/* Paid: what's been paid and what's left */
+.money-paidsums { margin: 0; padding: 0; }
+.money-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.money-steps.form { gap: 0; }
+.money-steps .money-pane { gap: 16px; }
+/* (a part shown by its address, Send's email: clear of the tabs kept at the top) */
+.money-pane > * { scroll-margin-top: 64px; }
+/* Send's Share, Payment and History: a row of three, onto the next line rather than squashed */
+.btns.money-three { display: flex; flex-wrap: wrap; }
+.btns.money-three > .btn { flex: 1 1 calc(33.333% - 7px); min-width: fit-content; padding: 0 12px; }
+/* a phone on its side (Nova Phone's own test for it, as today.css): slimmer tabs, and the invoice's card in two
+   columns so its step starts on the first screen */
+@media (orientation: landscape) and (max-height: 500px) {
+  .money-tabs { padding: 3px; }
+  .money-tab { min-height: 40px; }
+}
+
+/* Each step compact, what it's for first (the user, 28 Oct 2026: "long scroll should be avoided as much as possible").
+   Look: the colour, bright or dark and paper on top, the invoice under; Send: where it is and its Approve on top, the
+   email's words and the email under; Create: who and what, tight. Sideways, a step's two halves side by side, so its
+   settings and what they change are both on the first screen. */
+.money-split, .money-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.money-col:empty, [data-stageslot]:empty { display: none; }
+.money-pane .form { gap: 12px; }
+.money-pane .field { gap: 6px; }
+.money-pane textarea.input { min-height: 0; }
+.money-look label.money-sw { min-height: 40px; padding: 0 12px 0 8px; font-size: 14px; }
+.money-look label.money-sw i { width: 20px; height: 20px; }
+.money-legend { font-weight: 500; font-size: 12px; }
+.money-modepaper { align-items: end; }
+.money-head { padding: 12px 16px; }
+.money-head > * { margin-top: 0; margin-bottom: 2px; }
+.money-head .money-sumline { margin-top: 4px; }
+.money-seeat > legend { margin-bottom: 6px; }
+/* Create: the client's pick beside their name; each line two rows, its amount by its name, Remove by its price */
+.money-whorow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.btn.money-pick, .btn.money-del { width: 52px; min-width: 52px; min-height: 52px; padding: 0; }
+.money-line { display: grid; gap: 8px; padding: 10px 12px; }
+.money-linehead { display: flex; justify-content: space-between; gap: 8px; }
+.money-linehead b { color: var(--bright); font-weight: 700; white-space: nowrap; }
+.money-lineq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: end; }
+.money-sumcard { padding: 10px 14px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .money-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+  .money-pane.money-split > .money-doc, .money-pane.money-split > .money-live { align-self: start; }
+}
+/* The list (the user, 29 Oct 2026: "make the buttons one row and also tabbed interface showing the invoices in a
+   compact button clickable list … like a stack of rectangles and each tabbed button changes the stack"):
+   Create, Look and Send three buttons in a row; which invoices, tabs in one row in the tab look (onto a second line
+   only on a phone too narrow for them, never cut); the invoices a stack of slim rectangles, each one tap */
+/* The list's totals: figures, not buttons (the user, 29 Oct 2026: "why is the owed, overdue and in this month bubble
+   button look the same as the create, look and send buttons?"): one quiet strip, the three side by side between thin
+   lines, no frame or shine of their own. A tap still shows those invoices */
+.money-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px 0; border-block: 1px solid rgba(var(--hi-rgb), .1); }
+.money-stat { position: relative; display: grid; gap: 1px; min-height: 44px; padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.money-stat + .money-stat::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 1px; background: rgba(var(--hi-rgb), .16); }
+.money-stat b { font: 700 clamp(15px, 4.4vw, 20px)/1.15 var(--f-display); color: var(--bright); white-space: nowrap; }
+.money-stat span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.money-stat.bad b { color: var(--bad); }
+.money-stat:active { opacity: .7; }
+.money-filters { display: flex; flex-wrap: wrap; gap: 0; padding: 3px; border-radius: 14px; background: rgba(var(--deep-rgb), .8); border: 1px solid rgba(var(--hi-rgb), .16); }
+.money-filter { flex: 1 1 auto; min-height: 40px; padding: 0 2px; border: 0; border-radius: 11px; background: none; color: var(--muted); font: 600 clamp(11px, 3.05vw, 14px)/1.1 var(--f-body); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.money-filter[aria-selected="true"] { background: rgba(var(--hi-rgb), .22); color: var(--bright); }
+.money-filter:active { background: rgba(var(--hi-rgb), .12); }
+.money-filter:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+.money-stack > .list { display: grid; gap: 6px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.money-stack > .list > li { border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .16); background: rgba(var(--panel-rgb), .94); overflow: hidden; }
+.money-stack > .list > li + li { border-top: 1px solid rgba(var(--hi-rgb), .16); }
+.money-stack .row { min-height: 54px; gap: 10px; padding: 7px 12px; border-radius: 14px; }
+.money-stack .row-lead { min-width: 34px; }
+.money-stack .row-lead .av { width: 34px; height: 34px; font-size: 13px; }
+.money-stack .row-go { min-height: 24px; margin-top: 0; }
+.money-stack .row-main { gap: 0; }
+.money-stack .row-main span { font-size: 13px; line-height: 1.3; }
+.money-stack .row-end { grid-template-columns: auto auto; align-items: center; column-gap: 6px; row-gap: 2px; }
+.money-stack .row-end > :not(svg) { grid-column: 1; }
+.money-stack .row-end > svg.i { grid-column: 2; grid-row: 1 / span 2; }
+.money-stack .row-end b { color: var(--bright); font-size: 15px; line-height: 1.2; }
+.money-stack .row-end .pill { padding: 0 7px; font-size: 11.5px; }
+/* (the invoice's steps stay at the top of the screen now, not stuck to the top of what scrolls) */
+.page-in > .money-tabs { position: static; }
+
+/* A card swiped left shows Remove under it; held or right-clicked, its quick menu (money.js wireCards). Under it,
+   the chosen tab's flat gradient, made red for Remove (the user, 30 Oct 2026) */
+.money-stack > .list > li.money-sw { position: relative; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.money-sw > .row { z-index: 1; background-color: rgb(var(--panel-rgb)); }
+.money-sw > .row.tap:active, .money-sw > .row.tap:has(.row-go:active) { background: linear-gradient(rgba(var(--hi-rgb), .1), rgba(var(--hi-rgb), .1)) rgb(var(--panel-rgb)); }
+.money-behind { position: absolute; inset: 0; display: flex; justify-content: flex-end; visibility: hidden; border-radius: inherit; color: #FFFFFF;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 55%), linear-gradient(120deg, var(--bad), color-mix(in srgb, var(--bad) 55%, var(--accent-2))); }
+.money-sw.sw-on > .money-behind { visibility: visible; }
+.money-rm, .money-behind > span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 104px; padding: 0 8px; border: 0; text-align: center; font: 700 13px/1.2 var(--f-body); }
+.money-rm { background: none; color: inherit; }
+.money-rm svg.i { width: 20px; height: 20px; }
+/* (not removable: the theme's own gradient, not red, with why) */
+.money-behind.no { color: var(--on-accent, #FFFFFF); background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 55%), linear-gradient(120deg, var(--accent), var(--accent-2)); }
+.money-behind.no > span { display: block; align-self: center; white-space: normal; overflow-wrap: break-word; font-weight: 600; font-size: 12px; }
+.money-menu { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.money-menu .btn { padding: 0 12px; }
+
+/* ---- The invoices' bars, the user, 31 Oct 2026: the steps first, in the tabs' bubble look ("move that above one and
+   give it that bubble look"): each step a soft bubble in the rounded bar; the tabs under them a flat bar ("so that can
+   become a flat bar"): no box round them, the one you're on in the theme's light with a line under it ---- */
+.money-tabs.money-bubbles { gap: 4px; padding: 4px; border-radius: 16px; background: rgba(var(--deep-rgb), .8); border: 1px solid rgba(var(--hi-rgb), .16); }
+.money-bubbles .money-tab { border-radius: 12px; background: rgba(var(--hi-rgb), .12); color: var(--soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+.money-bubbles .money-tab:active { background: rgba(var(--hi-rgb), .24); }
+.money-bubbles .money-tab b { background: rgba(var(--hi-rgb), .28); color: var(--bright); }
+.seg.money-parts { padding: 0 2px; gap: 0; border: 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid rgba(var(--hi-rgb), .14); }
+.money-parts .seg-a { min-height: 40px; border-radius: 0; background: none; box-shadow: none; }
+.money-parts .seg-a[aria-selected="true"] { background: none; color: var(--hi); box-shadow: inset 0 -2px 0 var(--hi); }
+/* ---- The invoices in their own scrolling box, three tall (money.js drawList; with the Nova tiles hidden, the whole
+   room), the bars above staying put and the Nova bar on the tiles following it, the edge with more beyond it fading,
+   as on the Agent and Portal (the user, 31 Oct 2026) ---- */
+.page:has(> .page-in > .money-scroll) { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 14px; }
+.page:has(> .page-in > .money-scroll) > .page-in { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.page-in > .money-scroll { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px;
+  margin-inline: -4px; padding: 2px 4px 4px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; scroll-snap-type: y proximity; }
+.page-in > .money-scroll::-webkit-scrollbar { display: none; }
+.money-scroll > .list > li { scroll-snap-align: start; }
+.money-scroll.sc-down { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.money-scroll.sc-up { -webkit-mask-image: linear-gradient(transparent, #000 22px); mask-image: linear-gradient(transparent, #000 22px); }
+.money-scroll.sc-up.sc-down { -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 26px), transparent); }
+/* (the bars above it a little slimmer, so three invoices fit under them on a phone like an iPhone 15) */
+.page:has(> .page-in > .money-scroll) > .page-in { gap: 8px; }
+.money-tabs.money-bubbles { padding: 3px; }
+.money-bubbles .money-tab { min-height: 40px; }
+.money-parts .seg-a { min-height: 36px; }
+.page-in > .money-filters { padding: 2px; }
+.page-in > .money-filters .money-filter { min-height: 40px; }
+.page-in > .money-stats { padding: 0; }
+.page-in > .money-stats .money-stat { padding-block: 2px; }
+.money-scroll > .money-pay, .money-scroll > .money-stats, .money-scroll > .money-filters, .money-scroll > .search { margin: 0; }
+/* (each card a little slimmer in the list, so three fit on a phone like an iPhone 15 with the Nova handle clear) */
+.money-scroll > .list > li > .row { min-height: 50px; padding-block: 5px; }
+.page-in > .money-scroll { overflow-anchor: none; scroll-padding-block: 2px 4px; }
+
+/* ---- Sane spacing everywhere in the Invoicer, nothing over anything (the user, 31 Oct 2026: "make sure all elements
+   on the nova invoicer have sane margin and padding please; no overlapping text and color overlays") ---- */
+/* (a card's number and date wrap under its name instead of running under the amount on a narrow phone) */
+.money-stack .row-main, .money-stack .row-main > span { white-space: normal; }
+.money-stack .row-main > span { overflow-wrap: break-word; }
+/* (the flat tabs keep a little room between them, and their words shrink a touch on a narrow phone) */
+.money-parts .seg-a { padding: 0 6px; font-size: clamp(13px, 3.9vw, 15px); white-space: nowrap; }
+/* (the invoice's peek: no fade and no button over its words; See it whole sits under it, and a tap anywhere on it
+   still opens it whole) */
+.money-peek { padding-bottom: 46px; }
+.money-peek .money-doc::after { content: none; }
+.money-peektap { padding: 0 10px 8px; }
+/* (the title on one line on a narrow phone, a little smaller, on the Money screens: "INVOICE SETTINGS" broke in two
+   on an iPhone SE) */
+.app:has(.page .money-parts) .top-title, .app:has(.page .money-tabs) .top-title { white-space: nowrap; font-size: clamp(13px, 4.3vw, 18px); letter-spacing: 0; }
+.app:has(.page .money-at) .top-title { white-space: nowrap; font-size: clamp(13px, 4.3vw, 18px); letter-spacing: 0; }
+/* (a narrow phone: the round initials give their room to the name, so a name stays on its line beside the amount) */
+@media (max-width: 359px) { .money-stack .row-lead { display: none; } .money-stack .row { padding-left: 12px; } }
+.money-stack .row-go { white-space: nowrap; }
+/* (the section headings in the Invoicer stay on one line on a narrow phone, their letters a little closer) */
+@media (max-width: 380px) { .page:has(.money-parts) .h, .page:has(.money-tabs) .h { letter-spacing: .14em; white-space: nowrap; } }
+/* (a narrow phone: Bright or dark and Paper one above the other, so neither breaks a word or cuts its choice; a
+   two-way switch's words stay whole, a little smaller) */
+@media (max-width: 380px) { .money-modepaper.two-up { grid-template-columns: minmax(0, 1fr); } }
+.page:has(.money-tabs) .seg > label { white-space: nowrap; font-size: clamp(13px, 3.9vw, 15px); padding-inline: 6px; }
+/* (the parts that moved into the list on a short screen are places it settles on too, so it opens at its top) */
+.money-scroll > :not(.list) { scroll-snap-align: start; }
+
+/* ---- The totals at the very top of every Money screen, under the brand bar, in their own slim panel (the user,
+   31 Oct 2026) ---- */
+.page-in > .money-stats { padding: 4px 0; border: 0; border-radius: 16px; background: rgba(var(--deep-rgb), .55); }
+a.money-stat { color: inherit; text-decoration: none; }
+/* ---- The search box's corners the same as the cards under it (the user, 31 Oct 2026: "fix the border radius on the
+   search artist or number input box") ---- */
+.page:has(.money-tabs) [data-money-search] .input { border-radius: 14px; }
+
+/* ---- A gradient on every Invoicer border (the user, 31 Oct 2026: "give all the borders strongly relevant to the nova
+   invoicer a lovely gradient makeover"): the theme's light, bright at the top left, fading through its second colour
+   to a faint edge at the bottom right. A thin ring drawn over each box's own edge (a mask cuts out the inside; on
+   ::after, as ::before is the glass light under a finger), so what's in the box and its colour stay as they were ---- */
+.page:has(.money-parts) {
+  --money-edge: linear-gradient(135deg, color-mix(in srgb, var(--hi) 75%, transparent), color-mix(in srgb, var(--accent-2, var(--hi)) 40%, transparent) 48%, color-mix(in srgb, var(--hi) 14%, transparent));
+}
+.page:has(.money-parts) :is(.money-stats, .money-filters, .money-peek, .money-doc, .card, .money-stack > .list > li) { position: relative; border-color: transparent; }
+.page-in > .money-tabs { position: relative; }
+.money-tabs { border-color: transparent; }
+.page:has(.money-parts) :is(.money-stats, .money-tabs, .money-filters, .money-peek, .money-doc, .card, .money-stack > .list > li)::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--money-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* (the boxes to write in: the same gradient as their edge, under their fill, as they have no room for a ring) */
+.page:has(.money-parts) :is(input.input, textarea.input):not(:focus) {
+  border-color: transparent;
+  background: linear-gradient(color-mix(in srgb, var(--void) 78%, rgb(var(--deep-rgb))), color-mix(in srgb, var(--void) 78%, rgb(var(--deep-rgb)))) padding-box, var(--money-edge) border-box;
+}
+/* (the invoices' stage pages don't show the tabs: the same look there) */
+.page:has(.money-tabs:not(.money-bubbles)) { --money-edge: linear-gradient(135deg, color-mix(in srgb, var(--hi) 75%, transparent), color-mix(in srgb, var(--accent-2, var(--hi)) 40%, transparent) 48%, color-mix(in srgb, var(--hi) 14%, transparent)); }
+.page:has(.money-tabs:not(.money-bubbles)) :is(.money-peek, .money-doc, .card) { position: relative; border-color: transparent; }
+.page:has(.money-tabs:not(.money-bubbles)) :is(.money-tabs, .money-peek, .money-doc, .card)::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--money-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.page:has(.money-tabs:not(.money-bubbles)) :is(input.input, textarea.input):not(:focus) {
+  border-color: transparent;
+  background: linear-gradient(color-mix(in srgb, var(--void) 78%, rgb(var(--deep-rgb))), color-mix(in srgb, var(--void) 78%, rgb(var(--deep-rgb)))) padding-box, var(--money-edge) border-box;
+}
+/* (a list to pick from keeps its arrow, drawn as its background: its edge takes the gradient's first colour) */
+.page:has(.money-parts) select.input:not(:focus), .page:has(.money-tabs:not(.money-bubbles)) select.input:not(:focus) { border-color: color-mix(in srgb, var(--hi) 45%, transparent); }
+/* (the totals and the tabs at exactly the same place on every Money screen: the same height, the same spacing) */
+.page-in > .money-stats { box-sizing: border-box; height: 56px; margin: 0; align-items: center; }
+.page-in > .money-stats .money-stat { line-height: 1.15; }
+.page.sc-page:has(.money-parts) > .page-in, .page:has(> .page-in > .money-scroll) > .page-in { gap: 8px; }
+.page-in > .money-stats + .money-parts { margin: 0; }
+/* (the top bar the same height on every Money screen: a screen's own button beside Settings stays the usual size) */
+.app:has(.page .money-parts) .top.two-right #top-right .icon-btn { width: 42px; height: 42px; }
+@media (max-height: 500px) { .app:has(.page .money-parts) .top.two-right #top-right .icon-btn { width: 40px; height: 40px; } }
+.page-in > .money-parts + .money-stats { margin: 0; }
+/* (a shorter fade at the end, now the box ends on a whole card: it hints at more without dimming that card) */
+.money-scroll.sc-down { -webkit-mask-image: linear-gradient(#000 calc(100% - 10px), transparent); mask-image: linear-gradient(#000 calc(100% - 10px), transparent); }
+.money-scroll.sc-up.sc-down { -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 10px), transparent); }
+
+/* ---- Sci-fi colour inside the Invoicer (the user, 2 Nov 2026: "give the nova invoicer some more sci-fi gradient
+   coloring instead of these dark backdrops and dark icons", "in the actual invoicer"). The theme's own colours only
+   (its highlight, second accent and soft light), so every theme keeps its look: panels lit with a diagonal sweep of
+   them, a bright edge, the place you're on filled with the full gradient, the drawings and initials in light colours.
+   Still pictures: nothing moves, nothing blurs. Only on the Invoicer's screens (the Invoicer tile is the one lit). ---- */
+.app:has(.nt[data-to="money"][aria-current="page"]) {
+  --inv-sweep: linear-gradient(125deg, rgba(var(--hi-rgb), .40) 0%, rgba(var(--accent-2-rgb), .46) 48%, rgba(var(--soft-rgb), .22) 100%);
+  --inv-panel: linear-gradient(140deg, rgba(var(--hi-rgb), .34) 0%, rgba(var(--accent-2-rgb), .42) 52%, rgba(var(--soft-rgb), .18) 100%), rgba(var(--panel-rgb), .92);
+  --inv-full: linear-gradient(120deg, var(--hi) 0%, color-mix(in oklab, var(--hi) 50%, var(--soft)) 55%, var(--soft) 100%);
+  --inv-edge: rgba(var(--hi-rgb), .55);
+  --inv-ink: color-mix(in oklab, var(--soft) 70%, #fff);
+}
+/* the bars: the steps, the parts, the filters, the totals */
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-tabs, .money-tabs.money-bubbles, .money-filters, .money-stats) { background: var(--inv-sweep); border: 1px solid var(--inv-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 6px 18px -12px rgba(var(--hi-rgb), .7); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stats { border-radius: 14px; }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-tab { color: var(--inv-ink); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-bubbles .money-tab { background: rgba(255, 255, 255, .06); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-tab[aria-current="page"] { background: var(--inv-full); color: var(--on-hi, #160A1F); box-shadow: 0 0 14px -4px var(--hi); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-tab b { background: rgba(255, 255, 255, .16); color: var(--bright); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-tab[aria-current="page"] b { background: rgba(0, 0, 0, .22); color: #fff; }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-filter[aria-selected="true"] { background: var(--inv-full); color: var(--on-hi, #160A1F); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-parts .seg-a[aria-selected="true"] { color: var(--bright); box-shadow: inset 0 -3px 0 transparent; background: linear-gradient(var(--hi), var(--soft)) bottom / 100% 3px no-repeat; }
+/* the panels: the invoices, the invoice's top, its card, the cards under a step */
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-stack > .list > li, .money-peek, .money-head, .page .card) { background: var(--inv-panel); border: 1px solid var(--inv-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 8px 22px -16px rgba(var(--hi-rgb), .8); }
+/* the initials and drawings: light, in the gradient */
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stack .row-lead .av { background: var(--inv-full); color: var(--on-hi, #160A1F); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .page svg.i { color: var(--inv-ink); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn:not(.main):not(.danger) { background: var(--inv-sweep); border-color: var(--inv-edge); color: var(--bright); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stack > .list > li > .row { background: transparent; }
+
+/* (with a darker Shade, Settings → Look: the Invoicer's colour quieter too, glints of it on deep space rather than
+   bright washes; the user, 2 Nov 2026: "I don't want this overly bright look; it should look cosmological and spacey") */
+html[data-tile-shade] .app:has(.nt[data-to="money"][aria-current="page"]) {
+  --inv-sweep: linear-gradient(125deg, rgba(var(--hi-rgb), .16) 0%, rgba(var(--accent-2-rgb), .22) 50%, rgba(var(--soft-rgb), .06) 100%), rgba(var(--deep-rgb), .7);
+  --inv-panel: radial-gradient(120% 90% at 0% 0%, rgba(var(--hi-rgb), .14), transparent 55%), radial-gradient(90% 80% at 100% 100%, rgba(var(--accent-2-rgb), .22), transparent 60%), rgba(var(--panel-rgb), .94);
+  --inv-edge: rgba(var(--hi-rgb), .3);
+}
+
+/* (a phone on its side: the totals, the steps, the filters and the search on the left, the invoices on the right, both
+   on the first view; the user, 2 Nov 2026: "fix the dimension of the ui; it's overlapping") */
+@media (orientation: landscape) and (max-height: 500px) {
+  .money-rows.money-scroll { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; column-gap: 10px; grid-auto-flow: row dense; }
+  .money-rows.money-scroll > :not(.list) { grid-column: 1; }
+  .money-rows.money-scroll > .list:first-of-type { grid-column: 2; grid-row: 1 / span 12; }
+  .money-rows.money-scroll > .list ~ .list { grid-column: 1; }
+  .money-rows.money-scroll > .money-tabs { position: static; }
+}
+
+/* ---- Cosmo-glass inside the Invoicer, with real texture (the user, 2 Nov 2026: "add some realistic textural
+   cosmo-glass backdrops to all the elements and add variance where it makes sense", "realistic texture and gradient",
+   "text can have more shading too"). Every bar, card and button is a pane of dark nebula glass: the fine mineral grain
+   of the tiles' finishes (tex/meteor.png, tex/tektite.png) over a nebula of the theme's colours, a sheen across its top,
+   a lit edge and a soft shadow under it. Neighbouring cards vary: each third takes its nebula from a different corner
+   and colour, so the list reads like separate panes, not one stamp. Words carry a shade under them. Still pictures:
+   nothing moves, nothing blurs, so it costs nothing while idle. ---- */
+.app:has(.nt[data-to="money"][aria-current="page"]) {
+  --cg-grain: url("tex/meteor.png") 0 0 / 72px 72px;
+  --cg-fine: url("tex/tektite.png") 0 0 / 48px 48px;
+  --cg-sheen: linear-gradient(172deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .04) 22%, transparent 42%);
+  --cg-rim: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(var(--hi-rgb), .22), inset 0 -10px 18px -12px rgba(0, 0, 0, .6), 0 10px 24px -16px rgba(0, 0, 0, .9), 0 0 18px -10px rgba(var(--hi-rgb), .45);
+  --cg-a: rgba(var(--hi-rgb), .30);
+  --cg-b: rgba(var(--accent-2-rgb), .42);
+  --cg-c: rgba(var(--lilac-rgb, var(--soft-rgb)), .20);
+}
+/* the bars: the steps, the filters, the totals, each with its own sweep */
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-tabs, .money-tabs.money-bubbles, .money-filters, .money-stats) {
+  background: var(--cg-fine), var(--cg-sheen),
+    radial-gradient(90% 140% at 0% 0%, var(--cg-a), transparent 60%),
+    radial-gradient(80% 160% at 100% 100%, var(--cg-b), transparent 65%),
+    linear-gradient(160deg, rgba(var(--panel-2-rgb), .95), rgba(var(--deep-rgb), .96));
+  border: 1px solid rgba(var(--hi-rgb), .28);
+  box-shadow: var(--cg-rim);
+}
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stats { background: var(--cg-fine), var(--cg-sheen), radial-gradient(70% 160% at 50% -20%, var(--cg-a), transparent 65%), radial-gradient(60% 140% at 100% 120%, var(--cg-c), transparent 70%), linear-gradient(160deg, rgba(var(--panel-2-rgb), .95), rgba(var(--deep-rgb), .96)); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-filters { background: var(--cg-fine), var(--cg-sheen), radial-gradient(70% 160% at 100% 0%, var(--cg-c), transparent 65%), radial-gradient(70% 160% at 0% 100%, var(--cg-b), transparent 65%), linear-gradient(160deg, rgba(var(--panel-2-rgb), .95), rgba(var(--deep-rgb), .96)); }
+/* the place you're on in a bar: a lit gem of the gradient, grained */
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-tab[aria-current="page"], .money-filter[aria-selected="true"]) {
+  background: var(--cg-fine), linear-gradient(172deg, rgba(255, 255, 255, .28), transparent 50%), linear-gradient(120deg, var(--hi), color-mix(in oklab, var(--hi) 45%, var(--accent-2)) 60%, color-mix(in oklab, var(--accent-2) 70%, var(--lilac, var(--hi))));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .25), 0 0 14px -4px var(--hi);
+}
+/* the panes: each invoice, the invoice's top, its picture's frame, every card under a step */
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-stack > .list > li, .money-peek, .money-head, .page .card) {
+  background: var(--cg-grain), var(--cg-sheen),
+    radial-gradient(85% 120% at 0% 0%, var(--cg-a), transparent 62%),
+    radial-gradient(75% 110% at 100% 100%, var(--cg-b), transparent 66%),
+    radial-gradient(1.2px 1.2px at 78% 22%, rgba(255, 255, 255, .7), transparent 70%),
+    radial-gradient(1px 1px at 18% 74%, rgba(255, 255, 255, .5), transparent 70%),
+    linear-gradient(165deg, rgba(var(--panel-2-rgb), .96), rgba(var(--deep-rgb), .97));
+  border: 1px solid rgba(var(--hi-rgb), .26);
+  box-shadow: var(--cg-rim);
+}
+/* (variance: every second and third pane takes its nebula from another corner and colour) */
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stack > .list > li:nth-child(3n + 2) {
+  background: var(--cg-grain), var(--cg-sheen),
+    radial-gradient(80% 120% at 100% 0%, var(--cg-c), transparent 62%),
+    radial-gradient(80% 120% at 0% 100%, var(--cg-a), transparent 66%),
+    radial-gradient(1.2px 1.2px at 30% 30%, rgba(255, 255, 255, .6), transparent 70%),
+    linear-gradient(165deg, rgba(var(--panel-2-rgb), .96), rgba(var(--deep-rgb), .97));
+}
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stack > .list > li:nth-child(3n) {
+  background: var(--cg-grain), var(--cg-sheen),
+    radial-gradient(120% 70% at 50% -10%, var(--cg-b), transparent 60%),
+    radial-gradient(60% 90% at 100% 100%, var(--cg-a), transparent 70%),
+    radial-gradient(1px 1px at 86% 64%, rgba(255, 255, 255, .6), transparent 70%),
+    linear-gradient(165deg, rgba(var(--panel-2-rgb), .96), rgba(var(--deep-rgb), .97));
+}
+/* the buttons: smaller panes of the same glass */
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn:not(.main):not(.danger) {
+  background: var(--cg-fine), var(--cg-sheen), radial-gradient(90% 160% at 0% 0%, var(--cg-a), transparent 65%), linear-gradient(160deg, rgba(var(--panel-2-rgb), .95), rgba(var(--deep-rgb), .96));
+  border-color: rgba(var(--hi-rgb), .3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 14px -10px rgba(0, 0, 0, .9);
+}
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn.main { background-image: url("tex/tektite.png"), linear-gradient(172deg, rgba(255, 255, 255, .22), transparent 50%), var(--grad, linear-gradient(120deg, var(--accent), var(--accent-2))); background-size: 48px 48px, auto, auto; }
+/* the initials: a small lit planet */
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stack .row-lead .av {
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .55), transparent 42%), radial-gradient(circle at 70% 80%, color-mix(in oklab, var(--accent-2) 70%, #000), transparent 70%), linear-gradient(140deg, var(--hi), color-mix(in oklab, var(--hi) 40%, var(--accent-2)));
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .35), 0 0 12px -3px rgba(var(--hi-rgb), .7);
+  color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+/* the words: a shade under them, a faint glow on the figures and names */
+.app:has(.nt[data-to="money"][aria-current="page"]) .page { text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-stat b, .row-title, .row-main > b, .card-title, .money-sumline, .money-h, .row-end b) { text-shadow: 0 1px 0 rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .55), 0 0 12px rgba(var(--hi-rgb), .22); }
+.app:has(.nt[data-to="money"][aria-current="page"]) :is(.money-tab, .money-filter, .seg-a) { text-shadow: 0 1px 1px rgba(0, 0, 0, .65); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .page :is(input, textarea, select) { text-shadow: none; }
+
+/* ---- The Invoicer's whole backdrop: flat crystalline cosmo-glass (the user, 2 Nov 2026: "give the nova invoicer entire
+   backdrop a realistic flat textural crystaline and cosmo-glass look"). A matte slab of dark crystal behind everything:
+   (since drawn for the screen, below: no tiled picture) the finishes' mineral grain, and two faint
+   nebulae of the theme's colours under them. Still, nothing moves. ---- */
+.app:has(.nt[data-to="money"][aria-current="page"]) > .page {
+  /* (drawn for the screen, not a tiled picture: the user, 2 Nov 2026, "change the texture tile to look more like an actual
+     gui backdrop and not a flat picture texture". Large crystal planes cut at angles across the whole screen, each
+     catching the light a little differently, lit from above and darker towards the edges, two nebula glows of the
+     theme's colours, a fine mineral grain. It never repeats and scales to any screen.) */
+  background:
+    radial-gradient(130% 75% at 50% -12%, rgba(var(--hi-rgb), .16), transparent 62%),
+    radial-gradient(85% 60% at 104% 102%, rgba(var(--accent-2-rgb), .32), transparent 70%),
+    radial-gradient(70% 55% at -6% 64%, rgba(var(--lilac-rgb, var(--soft-rgb)), .1), transparent 72%),
+    radial-gradient(150% 110% at 50% 38%, transparent 52%, rgba(0, 0, 0, .5) 100%),
+    linear-gradient(116deg, rgba(255, 255, 255, .045) 0 31%, rgba(255, 255, 255, .09) 31.15%, transparent 31.4%),
+    linear-gradient(64deg, transparent 0 57%, rgba(255, 255, 255, .07) 57.15%, rgba(255, 255, 255, .03) 57.4% 100%),
+    linear-gradient(158deg, transparent 0 47%, rgba(var(--hi-rgb), .08) 47.15%, rgba(0, 0, 0, .2) 47.4% 100%),
+    linear-gradient(22deg, rgba(var(--hi-rgb), .05) 0 19%, rgba(255, 255, 255, .08) 19.15%, transparent 19.4%),
+    linear-gradient(-28deg, transparent 0 74%, rgba(255, 255, 255, .06) 74.15%, rgba(var(--accent-2-rgb), .1) 74.4% 100%),
+    url("tex/tektite.png") 0 0 / 56px 56px,
+    linear-gradient(172deg, rgba(var(--panel-rgb), .9), rgba(var(--deep-rgb), .95) 45%, rgba(var(--void-rgb), .98));
+}
+
+/* ---- The Invoicer's buttons, made over (the user, 2 Nov 2026): cut crystal. Every button is a small faceted pane of
+   the same crystal, lit along its top edge, with a seam of light round it; the main one is a lit gem of the theme's
+   gradient, a danger one dark ruby; pressed, it sinks into the glass. ---- */
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn:not(.quiet) {
+  border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .34); color: var(--bright); letter-spacing: .01em;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .05) 0 36%, rgba(255, 255, 255, .16) 36.4%, transparent 37.2%),
+    linear-gradient(64deg, transparent 0 63%, rgba(255, 255, 255, .1) 63.4%, rgba(0, 0, 0, .14) 64.2% 100%),
+    linear-gradient(-24deg, rgba(255, 255, 255, .04) 0 22%, rgba(255, 255, 255, .1) 22.4%, transparent 23.2%),
+    linear-gradient(174deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .03) 38%, transparent 52%),
+    radial-gradient(120% 150% at 0% 0%, rgba(var(--hi-rgb), .26), transparent 60%),
+    radial-gradient(110% 150% at 100% 100%, rgba(var(--accent-2-rgb), .42), transparent 66%),
+    linear-gradient(160deg, rgba(var(--panel-2-rgb), .96), rgba(var(--deep-rgb), .97));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 8px 18px -12px rgba(0, 0, 0, .95), 0 0 14px -8px rgba(var(--hi-rgb), .65);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .7), 0 0 10px rgba(var(--hi-rgb), .25);
+}
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn.main {
+  border-color: rgba(255, 255, 255, .22); color: #fff;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .05) 0 36%, rgba(255, 255, 255, .16) 36.4%, transparent 37.2%),
+    linear-gradient(64deg, transparent 0 63%, rgba(255, 255, 255, .1) 63.4%, rgba(0, 0, 0, .14) 64.2% 100%),
+    linear-gradient(-24deg, rgba(255, 255, 255, .04) 0 22%, rgba(255, 255, 255, .1) 22.4%, transparent 23.2%),
+    linear-gradient(174deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .06) 40%, transparent 55%),
+    linear-gradient(120deg, var(--hi), color-mix(in oklab, var(--hi) 45%, var(--accent-2)) 55%, color-mix(in oklab, var(--accent-2) 75%, var(--lilac, var(--hi))));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 10px 20px -12px rgba(0, 0, 0, .9), 0 0 20px -6px var(--hi);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn.danger {
+  border-color: rgba(var(--bad-rgb), .5); color: color-mix(in oklab, var(--bad) 60%, #fff);
+  background: linear-gradient(118deg, rgba(255, 255, 255, .05) 0 36%, rgba(255, 255, 255, .16) 36.4%, transparent 37.2%),
+    linear-gradient(64deg, transparent 0 63%, rgba(255, 255, 255, .1) 63.4%, rgba(0, 0, 0, .14) 64.2% 100%),
+    linear-gradient(-24deg, rgba(255, 255, 255, .04) 0 22%, rgba(255, 255, 255, .1) 22.4%, transparent 23.2%), linear-gradient(174deg, rgba(255, 255, 255, .14), transparent 50%), radial-gradient(120% 150% at 0% 0%, rgba(var(--bad-rgb), .35), transparent 62%), linear-gradient(160deg, color-mix(in oklab, var(--bad) 22%, #12060c), #0b0408);
+}
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn:not(.quiet):active { transform: translateY(1px) scale(.98); box-shadow: inset 0 3px 8px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(var(--hi-rgb), .3); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn.quiet { text-shadow: 0 1px 1px rgba(0, 0, 0, .7), 0 0 10px rgba(var(--hi-rgb), .35); }
+.app:has(.nt[data-to="money"][aria-current="page"]) .page .btn:disabled { filter: saturate(.5) brightness(.75); }
+
+/* ---- Each invoice's emblem (money.js ORB): a body in space on a disc of deep space, in the theme's colours ---- */
+.app:has(.nt[data-to="money"][aria-current="page"]) .money-stack .row-lead .av.cg-orb {
+  display: grid; place-items: center; padding: 0; color: inherit; text-shadow: none;
+  background: radial-gradient(circle at 34% 28%, rgba(var(--accent-2-rgb), .55), transparent 62%), radial-gradient(circle at 72% 78%, rgba(var(--hi-rgb), .22), transparent 60%), url("tex/meteor.png") 0 0 / 48px 48px, #07040f;
+  box-shadow: inset 0 0 0 1px rgba(var(--hi-rgb), .32), inset 0 -4px 8px rgba(0, 0, 0, .55), 0 0 12px -4px rgba(var(--hi-rgb), .55);
+}
+.cg-orb svg { width: 30px; height: 30px; overflow: visible; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .18)); }
+.cg-orb .o-star { fill: #fff; opacity: .85; }
+.cg-orb .o-shine { fill: rgba(255, 255, 255, .5); }
+.cg-orb .o-glow { opacity: .3; }
+.cg-orb[data-k="deposit"] .o-body { fill: color-mix(in oklab, var(--hi) 75%, #fff 10%); }
+.cg-orb[data-k="deposit"] .o-ring { fill: none; stroke: color-mix(in oklab, var(--soft) 80%, #fff); stroke-width: 1.6; }
+.cg-orb[data-k="balance"] .o-body { fill: color-mix(in oklab, var(--soft) 70%, #fff); }
+.cg-orb[data-k="balance"] .o-crater { fill: rgba(40, 20, 60, .28); }
+.cg-orb[data-k="balance"] .o-cut { fill: #0a0614; }
+.cg-orb[data-k="overdue"] .o-body { fill: color-mix(in oklab, var(--bad) 55%, #fff); }
+.cg-orb[data-k="overdue"] .o-glow { fill: var(--bad); }
+.cg-orb[data-k="overdue"] .o-tail { fill: none; stroke: var(--bad); stroke-width: 2.6; stroke-linecap: round; opacity: .75; }
+.cg-orb[data-k="overdue"] .o-tail2 { stroke-width: 1.5; opacity: .45; }
+.cg-orb[data-k="overdue"] .o-tail3 { stroke-width: 1.2; opacity: .35; }
+.cg-orb[data-k="paid"] .o-body { fill: color-mix(in oklab, var(--gold) 80%, #fff); }
+.cg-orb[data-k="paid"] .o-glow { fill: var(--gold); }
+.cg-orb[data-k="wait"] .o-arm { fill: none; stroke: color-mix(in oklab, var(--lilac, var(--soft)) 85%, #fff); stroke-width: 1.8; stroke-linecap: round; opacity: .85; }
+.cg-orb[data-k="wait"] .o-body { fill: #fff; }
+.cg-orb[data-k="wait"] .o-glow { fill: var(--lilac, var(--soft)); }
+/* (a new invoice with nothing in it yet: its line at the top, the picture once there's something to show; money.js) */
+.money-peek.money-peek-empty { padding-bottom: 8px; }
+.money-peek.money-peek-empty > .money-doc, .money-peek.money-peek-empty > .money-peektap { display: none; }
+/* (Create's make buttons pinned to the foot of the stage, in view all the time you fill it in: decided with the
+   user's say-so, 2 Nov 2026, fewer clicks and less scrolling) */
+.money-actbar { position: sticky; bottom: 2px; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px -4px 0; padding: 8px; border-radius: 18px;
+  background: linear-gradient(174deg, rgba(255, 255, 255, .08), transparent 45%), linear-gradient(160deg, rgba(var(--panel-2-rgb), .97), rgba(var(--deep-rgb), .98));
+  border: 1px solid rgba(var(--hi-rgb), .28); box-shadow: 0 -10px 24px -14px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.money-actbar.two { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.money-actbar .btn { min-height: 48px; white-space: nowrap; }
+@media (max-height: 500px) { .money-actbar { position: static; } }
+/* (the "waiting for an admin" mark on an invoice: a small amber star-point with a soft glow, in keeping with the list's
+   emblems; still) */
+.money-dot { width: 7px; height: 7px; background: radial-gradient(circle, #fff 0 18%, var(--warn) 45%); box-shadow: 0 0 6px 1px rgba(var(--warn-rgb, 255, 184, 107), .7); }

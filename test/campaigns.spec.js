@@ -284,6 +284,20 @@ describe("approve", () => {
 		expect(done.stats).toMatchObject({ sent: 5, failed: 0, skipped: 0 });
 	});
 
+	it("Outreach's Pause all: no batches go; Run all carries on where it was", async () => {
+		for (let i = 0; i < 3; i++) await addFan(`p${i}@example.com`);
+		const c = await draft();
+		expect((await portal(`campaigns/${c.id}/approve`, { body: {} })).data.campaign.status).toBe("scheduled");
+		expect((await portal("social/pause", { body: { paused: true } })).status).toBe(200);
+		await campaignsOnSchedule(ENV());
+		await campaignsOnSchedule(ENV());
+		expect(emails).toHaveLength(0);
+		expect((await row(c.id)).status).toBe("scheduled");
+		expect((await portal("social/pause", { body: { paused: false } })).status).toBe(200);
+		await minutes();
+		expect(sentTo()).toEqual(["p0@example.com", "p1@example.com", "p2@example.com"]);
+	});
+
 	it("waits for the next minute when the mail server can't take one, and gives up on an address it refuses", async () => {
 		await addFan("a@example.com");
 		await addFan("b@example.com");

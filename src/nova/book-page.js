@@ -139,7 +139,7 @@ async function checkout(request, env) {
     if (made.problem) return json({ ok: false, field: made.taken ? "time" : undefined, message: made.taken ? "Sorry, that time has just been taken. Please pick another." : made.problem });
     const pay = await startCheckout(env, made.booking, "deposit", { hold: true });
     if (pay.problem) {
-      await releaseHold(env, made.booking);
+      await releaseHold(env, made.booking, { notify: false });
       return json({ ok: false, message: pay.problem });
     }
     return json({ ok: true, url: pay.url });
@@ -151,7 +151,8 @@ async function checkout(request, env) {
 
 async function checkoutCancelled(env, url) {
   const b = await getBookingByToken(env, url.searchParams.get("token"));
-  if (b && b.status === "hold" && b.paid_pence === 0) await releaseHold(env, b);
+  // (Only the website's own checkout hold is let go here; a chat or staff hold keeps its time)
+  if (b && b.status === "hold" && b.source === "website" && b.paid_pence === 0) await releaseHold(env, b, { notify: false });
   const again = b ? `/book?session=${b.type_id}&first=${encodeURIComponent(b.first_name)}&last=${encodeURIComponent(b.last_name)}&email=${encodeURIComponent(b.email)}&phone=${encodeURIComponent(b.phone || "")}` : "/book";
   return html(messagePage("Not booked", "No payment was taken and the time has been let go. You can pick a time again whenever you're ready.", [["Book again", again]]));
 }
@@ -163,7 +164,7 @@ async function payLink(env, token, purpose) {
   if (!b) return html(messagePage("Booking not found", "That payment link doesn't match a booking. Please contact the studio."), 404);
   if (b.status !== "booked" && b.status !== "hold") return html(messagePage("Nothing to pay", `This booking is ${b.status}, so there's nothing to pay.`, [["Your booking", `/booking/${b.token}`]]));
   try {
-    const pay = await startCheckout(env, b, purpose === "deposit" || purpose === "balance" ? purpose : "auto", { hold: b.status === "hold" });
+    const pay = await startCheckout(env, b, purpose === "deposit" || purpose === "balance" ? purpose : "auto", { hold: b.status === "hold" && b.source === "website" });
     if (pay.problem) return html(messagePage("Nothing to pay", pay.problem, [["Your booking", `/booking/${b.token}`]]));
     return Response.redirect(pay.url, 303);
   } catch (err) {
@@ -267,7 +268,7 @@ function managePage(env, b, url) {
   const canMove = customerCanMove(b);
   const refund = policyRefund(b);
   const statusText = {
-    hold: pending ? "Confirming your payment…" : "Waiting for the deposit",
+    hold: pending ? "Confirming your payment…" : "Held: not booked until the deposit is paid",
     booked: depositDue > 0 ? "Booked: deposit to pay" : "Booked",
     cancelled: "Cancelled",
     expired: "Not booked (the deposit wasn't paid in time)",

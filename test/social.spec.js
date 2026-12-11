@@ -36,6 +36,8 @@ beforeEach(async () => {
 		env.DB.prepare("DELETE FROM social_posts"),
 		env.DB.prepare("DELETE FROM social_followers"),
 		env.DB.prepare("DELETE FROM settings"),
+		// (these tests are about an admin's Approve: approving automatically has its own tests, at the end)
+		env.DB.prepare("INSERT INTO settings (key, value) VALUES ('social_auto_approve', '0')"),
 	]);
 	calls = [];
 	containers = new Map();
@@ -416,5 +418,136 @@ describe("every hour", () => {
 		expect(posts("/c3/replies")).toHaveLength(1);
 		const handled = await portal(`social/comments/${fire.id}/handled`, { body: { handled: true }, headers: staff });
 		expect(handled.data.comment.handled).toBe(true);
+	});
+});
+
+// ===== APPROVING AUTOMATICALLY, AND OUTREACH'S PAUSE ALL =====
+
+describe("approving automatically", () => {
+	const autoOn = () => env.DB.prepare("DELETE FROM settings WHERE key = 'social_auto_approve'").run();
+	const setting = (key) => env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first("value");
+	const events = async (id) => (await portal(`social/${id}`)).data.log.map((e) => e.event);
+
+	it("on by default: a post with no time is approved in the minute's check, the same way as an admin's, by 'auto'", async () => {
+		await autoOn();
+		const p = await staffPost();
+		expect((await portal("social")).data.auto).toEqual({ on: true, leadMin: 60 });
+		await socialOnSchedule(ENV(), Date.now());
+		const r = await row(p.id);
+		expect(r).toMatchObject({ status: "posted", decided_by: "auto" });
+		expect(posts("/111/feed")).toHaveLength(1);
+		const got = (await portal(`social/${p.id}`)).data;
+		expect(got.post).toMatchObject({ autoApproved: true, decidedByName: "Nova, automatically" });
+		expect(got.log.map((e) => e.event)).toEqual(["created", "submitted", "auto_approved", "posting", "posted"]);
+		expect(got.log[2]).toMatchObject({ by: "auto", byName: null, detail: "For Facebook, now" });
+		expect(await env.DB.prepare("SELECT event FROM social_post_log WHERE post_id = ? AND \"by\" = 'auto'").bind(p.id).first("event")).toBe("approved");
+	});
+
+	it("a post with a time waits until it's within the lead time, then is scheduled and goes at its time", async () => {
+		await autoOn();
+		const at = Date.parse(later(3));
+		const p = await staffPost({ postAt: new Date(at).toISOString() });
+		await socialOnSchedule(ENV(), Date.now());
+		expect((await row(p.id)).status).toBe("pending_approval");
+		await socialOnSchedule(ENV(), at - 59 * 60000);
+		const r = await row(p.id);
+		expect(r).toMatchObject({ status: "scheduled", decided_by: "auto" });
+		expect(posts()).toEqual([]);
+		await socialOnSchedule(ENV(), at);
+		expect((await row(p.id)).status).toBe("posted");
+		expect(posts("/111/feed")).toHaveLength(1);
+	});
+
+	it("a rejected post is never approved automatically, even after it's changed and sent again", async () => {
+		await autoOn();
+		const p = await staffPost({ postAt: later(3) });
+		expect((await portal(`social/${p.id}/reject`, { body: { note: "Not this week" } })).status).toBe(200);
+		await socialOnSchedule(ENV(), Date.now() + 3 * 3600000);
+		expect((await row(p.id)).status).toBe("rejected");
+		expect((await portal(`social/${p.id}/edit`, { body: { caption: "Fixed it", postAt: "" } })).data.post).toMatchObject({ status: "pending_approval", wasRejected: true });
+		await socialOnSchedule(ENV(), Date.now());
+		await socialOnSchedule(ENV(), Date.now() + 120_000);
+		expect((await row(p.id)).status).toBe("pending_approval");
+		expect(posts()).toEqual([]);
+		// An admin can still approve it
+		expect((await portal(`social/${p.id}/approve`, { body: {} })).data.post).toMatchObject({ status: "posted", autoApproved: false });
+	});
+
+	it("approved automatically and scheduled: an admin can still reject it before its time, and it never goes", async () => {
+		await autoOn();
+		const at = Date.parse(later(0.5));
+		const p = await staffPost({ postAt: new Date(at).toISOString() });
+		await socialOnSchedule(ENV(), Date.now());
+		expect((await row(p.id)).status).toBe("scheduled");
+		expect((await portal(`social/${p.id}/reject`, { body: {} })).data.post.status).toBe("rejected");
+		await socialOnSchedule(ENV(), at);
+		expect((await row(p.id)).status).toBe("rejected");
+		expect(posts()).toEqual([]);
+	});
+
+	it("switched off: the old way, nothing goes until an admin approves; comment replies are never approved automatically", async () => {
+		await autoOn();
+		const off = await portal("social/auto", { body: { on: false } });
+		expect(off.data.auto).toEqual({ on: false, leadMin: 60 });
+		expect(await setting("social_auto_approve")).toBe("0");
+		const p = await staffPost();
+		await socialOnSchedule(ENV(), Date.now());
+		await socialOnSchedule(ENV(), Date.now() + 3600000);
+		expect((await row(p.id)).status).toBe("pending_approval");
+		expect(posts()).toEqual([]);
+		// On again, with a lead time of its own
+		expect((await portal("social/auto", { body: { on: true, leadMin: 15 } })).data.auto).toEqual({ on: true, leadMin: 15 });
+		expect((await portal("social/auto", { body: { on: true, leadMin: 5000 } })).status).toBe(400);
+		// A reply waiting for approval is left alone by the minute's check
+		await env.DB.prepare(
+			"INSERT INTO social_comments (platform, external_id, post_id, author, text, commented_at, seen_at, reply, reply_status, reply_by, reply_at, handled) VALUES ('facebook', 'cm1', ?, 'Fan', 'Nice', ?, ?, 'Thanks!', 'pending_approval', 'agent', ?, 0)"
+		)
+			.bind(p.id, new Date().toISOString(), new Date().toISOString(), new Date().toISOString())
+			.run();
+		await socialOnSchedule(ENV(), Date.now() + 7200000);
+		expect(await env.DB.prepare("SELECT reply_status FROM social_comments WHERE external_id = 'cm1'").first("reply_status")).toBe("pending_approval");
+	});
+
+	it("only an admin with the browser cookie can switch it, or Pause all / Run all", async () => {
+		const { staff, adminToken } = await otherSignIns();
+		for (const headers of [staff, adminToken]) {
+			expect((await portal("social/auto", { body: { on: true }, headers })).status).toBe(403);
+			expect((await portal("social/pause", { body: { paused: true }, headers })).status).toBe(403);
+		}
+		expect(await setting("social_auto_approve")).toBe("0");
+		expect(await setting("outreach_paused")).toBeNull();
+		expect((await portal("social/pause", { headers: staff })).data).toMatchObject({ pause: { paused: false }, canDecide: false });
+	});
+});
+
+describe("Outreach's Pause all", () => {
+	const pause = (paused) => portal("social/pause", { body: { paused } });
+
+	it("paused: nothing approved automatically or posted, an admin's Approve waits; Run all sends what's due", async () => {
+		await env.DB.prepare("DELETE FROM settings WHERE key = 'social_auto_approve'").run();
+		const scheduled = await staffPost({ postAt: later(3) });
+		expect((await portal(`social/${scheduled.id}/approve`, { body: {} })).data.post.status).toBe("scheduled");
+		const paused = await pause(true);
+		expect(paused.data.pause).toMatchObject({ paused: true, by: "Test Admin" });
+		expect(paused.data.pause.at).toBeTruthy();
+		expect(await env.DB.prepare("SELECT value FROM settings WHERE key = 'outreach_paused'").first("value")).toBe("1");
+		const waiting = await staffPost();
+		const byHand = await staffPost({ caption: "Approved while paused" });
+		const approved = await portal(`social/${byHand.id}/approve`, { body: {} });
+		expect(approved.data).toMatchObject({ paused: true, post: { status: "approved" } });
+		const at = Date.now() + 3 * 3600000;
+		await socialOnSchedule(ENV(), at);
+		expect((await row(waiting.id)).status).toBe("pending_approval");
+		expect((await row(byHand.id)).status).toBe("approved");
+		expect((await row(scheduled.id)).status).toBe("scheduled");
+		expect(posts()).toEqual([]);
+		// Run all: the next minute, everything due goes
+		expect((await pause(false)).data.pause).toMatchObject({ paused: false, by: "Test Admin" });
+		expect(await env.DB.prepare("SELECT value FROM settings WHERE key = 'outreach_paused'").first("value")).toBe("0");
+		await socialOnSchedule(ENV(), at + 60_000);
+		expect((await row(waiting.id)).status).toBe("posted");
+		expect((await row(byHand.id)).status).toBe("posted");
+		expect((await row(scheduled.id)).status).toBe("posted");
+		expect(posts("/111/feed")).toHaveLength(3);
 	});
 });

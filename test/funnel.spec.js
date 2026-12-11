@@ -279,6 +279,20 @@ describe("approving and sending", () => {
 		expect(new Set(sent.map((m) => m.to)).size).toBe(2);
 	});
 
+	it("Outreach's Pause all stops the funnel sending; Run all lets it go again", async () => {
+		await add();
+		await draftProspects(plain(), ADMIN);
+		await approveAll();
+		expect((await portal("funnel/pause", { body: { paused: false } })).status).toBe(200);
+		await setSettings({ ...anyTime, rampStart: 2, rampStep: 0 });
+		expect((await portal("social/pause", { body: { paused: true } })).status).toBe(200);
+		expect(await sendNext(env)).toBe("paused");
+		expect(sent).toHaveLength(0);
+		expect((await portal("social/pause", { body: { paused: false } })).status).toBe(200);
+		expect(await sendNext(env)).toBe("sent");
+		expect(sent).toHaveLength(1);
+	});
+
 	it("outside the sending hours nothing goes; an email changed after approval goes back for approval", async () => {
 		await add();
 		await draftProspects(plain(), ADMIN);

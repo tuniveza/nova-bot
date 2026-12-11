@@ -173,7 +173,8 @@ describe("what triggers a notification", () => {
 		await moveBooking(e, await getBooking(e, out.booked.id), { date: ukDay(12), time: "11:00", by: "staff", notify: false });
 		await cancelBooking(e, await getBooking(e, out.booked.id), { by: "staff", notify: false, refundPence: 0 });
 		const titles = (await env.DB.prepare("SELECT title, body, url, appointment_id FROM notifications ORDER BY id").all()).results;
-		expect(titles.map((t) => t.title)).toEqual(["New booking: Eric Test", "Payment received: Eric Test", "Booking moved: Eric Test", "Booking cancelled: Eric Test"]);
+		// Held first (not paid, not booked), booked when the deposit comes in
+		expect(titles.map((t) => t.title)).toEqual(["Held, not paid: Eric Test", "New booking: Eric Test", "Booking moved: Eric Test", "Booking cancelled: Eric Test"]);
 		expect(titles[0].body).toContain("Phone: 01632960202");
 		expect(titles[0].body).toContain("Email: eric@example.com");
 		expect(titles[0].url).toMatch(/^https:\/\/calendar\.google\.com\//);

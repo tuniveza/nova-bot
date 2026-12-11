@@ -3,10 +3,15 @@
 // Every booking is a row in the bookings table and an event in the studio's
 // Google Calendar (google.js), kept in step:
 //
-//   hold       the customer is paying the deposit at checkout; the time is held in
-//              the calendar ("Hold" event) for CHECKOUT_HOLD_MINUTES, then let go
-//   booked     in the calendar; deposit paid, or a link to pay it has been emailed
-//   cancelled  removed from the calendar
+//   hold       HELD, NOT PAID, NOT BOOKED. Waiting for the deposit (or the full price). Its
+//              event is in the separate held calendar (google.js), red and "free", so it
+//              never blocks the studio's schedule; Nova still keeps the time from anyone else.
+//              Website checkout: let go after CHECKOUT_HOLD_MINUTES. Chat: after
+//              DEPOSIT_HOLD_HOURS. Made by staff, or an older unpaid booking: until staff decide.
+//   booked     paid: the deposit or the full price is in. Only then is it confirmed and in
+//              the studio's calendar (the user, 22 Nov 2026: "a booking can only be confirmed
+//              and booked in calendar once a deposit or full payment is paid")
+//   cancelled  greyed out and free in the calendar
 //   expired    a hold that was never paid for
 //
 // Money goes through Stripe (stripe.js); every payment, refund and "marked paid"
@@ -20,15 +25,17 @@
 
 import { calendarTouched, dayInWords, freeSlot, publicUrl, ukToday } from "./booking.js";
 import { calendarChanged } from "./club-calendar.js";
-import { calendarOwn, calendarOwnAccount, connectedAccount, deleteEvent, insertEvent, patchEvent, sendEmail } from "./google.js";
+import { calendarOwn, calendarOwnAccount, connectedAccount, deleteEvent, insertEvent, moveEvent, patchEvent, sendEmail } from "./google.js";
 import { manageLink, moneyState, sendBookingEmail } from "./emails.js";
 import { notifyPhones } from "../push.js";
+import { emailRecipients } from "../enquiries.js";
 import { clientsAfterBooking } from "../clients.js";
 import { markBookingsChanged } from "../booking-actions.js";
 import { createCheckout, expireCheckout, refund, stripeOffline, stripeReady } from "./stripe.js";
 import {
   CANCEL_NOTICE_HOURS,
   CHECKOUT_HOLD_MINUTES,
+  DEPOSIT_HOLD_HOURS,
   CUSTOMER_CANCEL_REFUNDS,
   CUSTOMER_MOVE_HOURS,
   REMINDER_HOURS,
@@ -71,7 +78,7 @@ export function describe(b) {
     b.email ? `email ${b.email}` : "",
     b.phone ? `phone ${b.phone}` : "",
     paid,
-    b.status !== "booked" ? `status ${b.status}` : "",
+    b.status === "hold" ? "HELD, NOT PAID: not booked until the deposit is paid" : b.status !== "booked" ? `status ${b.status}` : "",
     b.notes ? `notes: "${String(b.notes).slice(0, 100)}"` : "",
   ]
     .filter(Boolean)
@@ -82,6 +89,7 @@ export function describe(b) {
 export function bookingLines(b) {
   const { net, balanceDue } = moneyState(b);
   return [
+    b.status === "hold" && `HELD · NOT PAID: not booked until the deposit is paid${b.hold_until ? ` (let go ${whenInWords(b.hold_until)} if not)` : ""}`,
     b.session,
     `${when(b)} (#${b.id})`,
     `Name: ${fullName(b)}`,
@@ -108,6 +116,37 @@ async function tellStaff(env, b, title, extraLines = []) {
     console.log("Couldn't tell staff:", err);
   }
   await tellCalendarOwner(env, b, title, extraLines);
+  await tellStudioInbox(env, b, title, extraLines);
+}
+
+// The studio's inbox (ENQUIRY_EMAIL_TO, hello@ → the info@ mailbox) gets every booking alert too:
+// new, paid, moved, cancelled, from the chat, the booking page or staff (the user, 19 Nov 2026:
+// the people reading info@ "should still get enquiry and bookings"; only the reports stay away)
+async function tellStudioInbox(env, b, title, extraLines = []) {
+  const to = emailRecipients(env).join(", ");
+  if (!to) return false;
+  try {
+    await sendEmail(env, { to, ...bookingAlert(b, title, extraLines) });
+    return true;
+  } catch (err) {
+    console.log("Couldn't email the studio's inbox:", String(err?.message || err).slice(0, 200));
+    return false;
+  }
+}
+
+// One booking alert email: its subject, words and HTML
+function bookingAlert(b, title, extraLines = []) {
+  const lines = [
+    ...extraLines,
+    "",
+    ...bookingLines(b),
+    "",
+    ...(b.event_link && b.status !== "cancelled" ? [`In your Google Calendar: ${b.event_link}`] : []),
+    "Change or cancel it in Portal (not in Google Calendar), so the client is emailed.",
+  ];
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const html = `<div style="font:15px/1.5 system-ui,sans-serif"><p><b>${esc(title)}</b></p>${lines.map((l) => (l ? `<div>${esc(l).replace(/(https:\/\/\S+)/g, '<a href="$1">$1</a>')}</div>` : "<br>")).join("")}</div>`;
+  return { subject: `Nova: ${title}`, text: [title, "", ...lines].join("\n"), html };
 }
 
 // Calendar uses someone's own Google account (Portal → Admin → Google → Calendar account): they get
@@ -118,17 +157,7 @@ export async function tellCalendarOwner(env, b, title, extraLines = []) {
     if (!(await calendarOwn(env))) return false;
     const to = await calendarOwnAccount(env);
     if (!to || to.toLowerCase() === String(await connectedAccount(env)).toLowerCase()) return false;
-    const lines = [
-      ...extraLines,
-      "",
-      ...bookingLines(b),
-      "",
-      ...(b.event_link && b.status !== "cancelled" ? [`In your Google Calendar: ${b.event_link}`] : []),
-      "Change or cancel it in Portal (not in Google Calendar), so the client is emailed.",
-    ];
-    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const html = `<div style="font:15px/1.5 system-ui,sans-serif"><p><b>${esc(title)}</b></p>${lines.map((l) => (l ? `<div>${esc(l).replace(/(https:\/\/\S+)/g, '<a href="$1">$1</a>')}</div>` : "<br>")).join("")}</div>`;
-    await sendEmail(env, { to, subject: `Nova: ${title}`, text: [title, "", ...lines].join("\n"), html });
+    await sendEmail(env, { to, ...bookingAlert(b, title, extraLines) });
     return true;
   } catch (err) {
     console.log("Couldn't email the calendar's owner:", String(err?.message || err).slice(0, 200));
@@ -143,11 +172,24 @@ export async function tellCalendarOwner(env, b, title, extraLines = []) {
 export function stageOf(b) {
   if (b.status === "cancelled") return "CANCELLED";
   if (b.status === "expired") return "DIDN'T PAY (hold let go)";
-  if (b.status === "hold") return "HOLD (paying deposit)";
+  if (b.status === "hold") return "HELD · NOT PAID";
   const { net, balanceDue } = moneyState(b);
-  if (net <= 0) return "BOOKED, NOT PAID";
-  return balanceDue > 0 ? "DEPOSIT PAID" : "PAID IN FULL";
+  if (net <= 0) return "BOOKED · NOT PAID";
+  return balanceDue > 0 ? "BOOKED · DEPOSIT PAID" : "BOOKED · PAID IN FULL";
 }
+
+// The stage as one word, for the apps: held | deposit | paid | unpaid | cancelled | expired
+export function stageKey(b) {
+  if (b.status !== "booked") return b.status === "hold" ? "held" : b.status;
+  const { net, balanceDue } = moneyState(b);
+  return net <= 0 ? "unpaid" : balanceDue > 0 ? "deposit" : "paid";
+}
+
+// A mark before the stage in Google Calendar, so each stage is seen at a glance
+const STAGE_MARK = { held: "⛔", deposit: "✅", paid: "✅", unpaid: "⚠️", cancelled: "✖", expired: "✖" };
+// Google Calendar's event colours: red held, blue deposit paid, green paid in full, orange
+// booked but marked unpaid, grey for anything gone or a test
+const STAGE_COLOUR = { held: "11", deposit: "9", paid: "10", unpaid: "6", cancelled: "8", expired: "8" };
 
 export function eventFor(env, b) {
   const hold = b.status === "hold";
@@ -155,12 +197,20 @@ export function eventFor(env, b) {
   // seen but never blocks the time (bookings.js keeps it rather than deleting it)
   const gone = b.status === "cancelled" || b.status === "expired";
   const test = Boolean(b.test);
-  const { net, balanceDue } = moneyState(b);
+  const stage = stageKey(b);
+  const { net, balanceDue, depositDue } = moneyState(b);
   const paid = net <= 0 ? "Not paid" : balanceDue > 0 ? `${money(net)} paid, ${money(balanceDue)} due` : "Paid in full";
   return {
-    summary: `${test ? "TEST · " : ""}${stageOf(b)} · ${fullName(b)} · ${b.session}`,
+    summary: `${test ? "TEST · " : ""}${STAGE_MARK[stage] || ""} ${stageOf(b)} · ${fullName(b)} · ${b.session}`.replace(/^ /, ""),
     description: [
       ...(test ? [`TEST BOOKING: not a real client. Made in Portal → Admin → Test booking; it removes itself within 24 hours.${b.test_blocks ? "" : " It doesn't block this time for customers."}`, ""] : []),
+      ...(hold
+        ? [
+            `NOT BOOKED: held until the ${money(depositDue)} deposit (or the full price) is paid. It moves into the studio's calendar once it is.`,
+            b.hold_until ? `Let go ${whenInWords(b.hold_until)} if not paid.` : "Held until staff decide (Portal).",
+            "",
+          ]
+        : []),
       ...(b.status === "cancelled" ? [`Cancelled${b.cancel_reason ? ` (${String(b.cancel_reason).replace(/^customer\b/, "by the customer").replace(/^staff\b/, "by staff")})` : ""}. This time is free for other bookings.`, ""] : []),
       ...(b.status === "expired" ? ["The deposit wasn't paid in time, so the hold was let go. This time is free for other bookings.", ""] : []),
       `Booking #${b.id} (${b.source})`,
@@ -180,12 +230,14 @@ export function eventFor(env, b) {
     end: { dateTime: b.ends_at, timeZone: TIME_ZONE },
     location: STUDIO.address,
     status: hold ? "tentative" : "confirmed",
-    colorId: test || hold || gone ? "8" : b.source === "website" ? "3" : "9",
-    // A test booking is marked "free" in the calendar, so it never blocks a customer (unless the admin chose to)
-    transparency: gone || (test && !b.test_blocks) ? "transparent" : "opaque",
+    colorId: test ? "8" : STAGE_COLOUR[stage] || "9",
+    // "Free" in Google Calendar: anything gone, a held (unpaid) booking (it mustn't block the
+    // schedule), and a test booking (unless the admin chose to let it block)
+    transparency: gone || hold || (test && !b.test_blocks) ? "transparent" : "opaque",
     extendedProperties: { private: { novaBooking: String(b.id), ...(test ? { novaTest: "1" } : {}) } },
     // A day before and an hour before, on the phone (Google Calendar's app); none once it's off
-    reminders: test ? { useDefault: true } : gone ? { useDefault: false, overrides: [] } : { useDefault: false, overrides: [{ method: "popup", minutes: 1440 }, { method: "popup", minutes: 60 }] },
+    // (none while it's held: it isn't booked)
+    reminders: test ? { useDefault: true } : gone || hold ? { useDefault: false, overrides: [] } : { useDefault: false, overrides: [{ method: "popup", minutes: 1440 }, { method: "popup", minutes: 60 }] },
   };
 }
 
@@ -197,9 +249,10 @@ export async function moveBookingsToCalendar(env, { to, from }) {
   const moved = [];
   for (const b of results) {
     try {
-      const event = await insertEvent(env, eventFor(env, b), { as: to });
+      const held = b.status === "hold";
+      const event = await insertEvent(env, eventFor(env, b), { as: to, held });
       await env.DB.prepare("UPDATE bookings SET event_id = ?, event_link = ? WHERE id = ?").bind(event.id, event.htmlLink || null, b.id).run();
-      if (from && b.event_id) await deleteEvent(env, b.event_id, { as: from }).catch((err) => console.log(`Couldn't take booking #${b.id} out of the old calendar:`, err?.message));
+      if (from && b.event_id) await deleteEvent(env, b.event_id, { as: from, held }).catch((err) => console.log(`Couldn't take booking #${b.id} out of the old calendar:`, err?.message));
       moved.push({ ...b, event_id: event.id, event_link: event.htmlLink || null });
     } catch (err) {
       console.log(`Couldn't put booking #${b.id} into the new calendar:`, err?.message);
@@ -220,20 +273,57 @@ async function touched(env) {
 // A booking was made or changed: the client list follows (its client and session; src/clients.js)
 const noteClient = (env, b) => clientsAfterBooking(env, b);
 
+const notThere = (err) => err?.status === 404 || err?.status === 410;
+
+// Bring the booking's calendar event up to date, in the right calendar: the held calendar while
+// it's held, the studio's once it's booked. Cancelled or let go: it stays where it was.
 async function syncEvent(env, b) {
   if (!b.event_id) return;
-  await patchEvent(env, b.event_id, eventFor(env, b));
+  const event = eventFor(env, b);
+  const want = b.status === "hold" ? "held" : b.status === "booked" ? "main" : null;
+  const first = want || (b.status === "expired" ? "held" : "main");
+  try {
+    await patchEvent(env, b.event_id, event, { held: first === "held" });
+    return;
+  } catch (err) {
+    if (!notThere(err)) throw err;
+  }
+  // Not where it should be: it's in the other calendar
+  if (want) {
+    await moveEvent(env, b.event_id, { toHeld: want === "held" });
+    await patchEvent(env, b.event_id, event, { held: want === "held" });
+  } else {
+    await patchEvent(env, b.event_id, event, { held: first !== "held" });
+  }
+}
+
+// Take a booking's event out of whichever calendar it's in
+async function deleteBookingEvent(env, b) {
+  if (!b.event_id) return;
+  await deleteEvent(env, b.event_id, { held: b.status === "hold" || b.status === "expired" });
+  await deleteEvent(env, b.event_id, { held: !(b.status === "hold" || b.status === "expired") });
 }
 
 // ===== MAKING A BOOKING =====
 
-// Make a booking. `status`: "hold" (website checkout) or "booked" (chat or staff).
+// How long a new hold lasts: website checkout CHECKOUT_HOLD_MINUTES (+10 for Stripe's webhook);
+// the chat DEPOSIT_HOLD_HOURS, never past the session's start; staff: until staff decide (null)
+export function holdUntilFor(source, startsAt, now = Date.now()) {
+  if (source === "website") return new Date(now + (CHECKOUT_HOLD_MINUTES + 10) * 60_000).toISOString();
+  if (source === "staff") return null;
+  return new Date(Math.min(now + DEPOSIT_HOLD_HOURS * 3_600_000, Date.parse(startsAt))).toISOString();
+}
+
+// Make a booking. Every new booking starts HELD (status "hold"), unpaid, in the held calendar;
+// it's booked once the deposit or the full price is paid (paymentReceived, changeExtras).
+// Every route a booking is made by (book-page.js, book-session.js, booking-changes.js) asks for
+// "hold"; only test-booking.js (and the tests' own set-ups) start one as "booked".
 // The time must already have been checked with freeSlot(); it's checked once more
 // here, just before the calendar event goes in.
 // `test` ({ by: staff id, blocks }) makes a TEST booking (test-booking.js): flagged, no referral.
 // `keepOnClash` keeps it even if another booking overlaps (a booking that already exists elsewhere: both stay).
 // Returns { booking } or { problem, taken? }.
-export async function createBooking(env, { type, date, time, person, source, status = "booked", notes = "", referralCode = "", chatId = null, sender = null, pricePence = null, skipCheck = false, keepOnClash = false, test = null }) {
+export async function createBooking(env, { type, date, time, person, source, status = "hold", notes = "", referralCode = "", chatId = null, sender = null, pricePence = null, skipCheck = false, keepOnClash = false, test = null }) {
   if (!skipCheck) {
     const slot = await freeSlot(env, { date, time }, ukToday(), { type });
     if (slot.problem) return { problem: slot.problem, taken: Boolean(slot.taken) };
@@ -242,7 +332,7 @@ export async function createBooking(env, { type, date, time, person, source, sta
   const endsAt = new Date(Date.parse(startsAt) + type.duration * 60_000).toISOString();
   const price = pricePence ?? pence(type.price);
   const now = new Date().toISOString();
-  const holdUntil = status === "hold" ? new Date(Date.now() + (CHECKOUT_HOLD_MINUTES + 10) * 60_000).toISOString() : null;
+  const holdUntil = status === "hold" ? holdUntilFor(source, startsAt) : null;
   const token = newToken();
 
   const { meta } = await env.DB.prepare(
@@ -261,7 +351,7 @@ export async function createBooking(env, { type, date, time, person, source, sta
 
   // Into the calendar. If that fails, the booking doesn't exist.
   try {
-    const event = await insertEvent(env, eventFor(env, b));
+    const event = await insertEvent(env, eventFor(env, b), { held: b.status === "hold" });
     await env.DB.prepare("UPDATE bookings SET event_id = ?, event_link = ? WHERE id = ?").bind(event.id, event.htmlLink || null, b.id).run();
     b = { ...b, event_id: event.id, event_link: event.htmlLink || null };
   } catch (err) {
@@ -281,7 +371,7 @@ export async function createBooking(env, { type, date, time, person, source, sta
     .all();
   const clash = !keepOnClash && near.some((o) => Date.parse(o.starts_at) < mine[1] && Date.parse(o.ends_at) + (o.changeover || 0) * 60_000 > mine[0]);
   if (clash) {
-    await deleteEvent(env, b.event_id).catch(() => {});
+    await deleteBookingEvent(env, b).catch(() => {});
     await env.DB.prepare("UPDATE bookings SET status = 'expired', updated_at = ? WHERE id = ?").bind(new Date().toISOString(), b.id).run();
     return { problem: `${dayInWords(date)} at ${time} has just been taken.`, taken: true };
   }
@@ -296,14 +386,37 @@ function newToken() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// A booking made in the chat or by staff: in the calendar now, deposit by email link
-export async function bookAndAskForDeposit(env, args) {
-  const made = await createBooking(env, { ...args, status: "booked" });
+// A booking made in the chat or by staff: HELD (not booked) until it's paid; the customer is
+// emailed a link to pay the deposit. `notify: false` (staff chose not to email the client): held
+// all the same, with no email; staff mark it paid when the money comes in.
+export async function bookAndAskForDeposit(env, args, { notify = true } = {}) {
+  const made = await createBooking(env, { ...args, status: "hold" });
   if (made.problem) return made;
   const b = made.booking;
-  await sendBookingEmail(env, "confirmation", b);
-  await tellStaff(env, b, `New booking: ${fullName(b)}`, [`Booked ${args.source === "staff" ? "by staff" : "by NovaBot in the chat"}. Deposit link emailed.`]);
+  if (notify) await sendBookingEmail(env, "payment-request", b, { purpose: "deposit" });
+  await tellStaff(env, b, `Held, not paid: ${fullName(b)}`, [
+    `Made ${args.source === "staff" ? "by staff" : "by NovaBot in the chat"}. NOT BOOKED until the deposit is paid${notify ? " (pay link emailed)" : " (client not emailed)"}.`,
+  ]);
   return made;
+}
+
+// A held booking whose deposit (or full price) is now in: it's booked. Moves into the studio's
+// calendar, the customer gets "You're booked in", staff hear. -> the booking now, or null if it
+// isn't held or isn't paid enough yet.
+async function confirmIfPaid(env, b, howLine) {
+  if (b.status !== "hold") return null;
+  const { net } = moneyState(b);
+  if (net <= 0 || net < Math.min(b.deposit_pence, b.price_pence)) return null;
+  const now = new Date().toISOString();
+  const { meta } = await env.DB.prepare("UPDATE bookings SET status = 'booked', hold_until = NULL, updated_at = ? WHERE id = ? AND status = 'hold'").bind(now, b.id).run();
+  if (!meta.changes) return null;
+  const booked = await getBooking(env, b.id);
+  await syncEvent(env, booked).catch((err) => console.log("Couldn't move the booking into the studio's calendar:", err));
+  await touched(env);
+  await noteClient(env, booked);
+  await sendBookingEmail(env, "confirmation", booked);
+  await tellStaff(env, booked, `New booking: ${fullName(booked)}`, [howLine]);
+  return booked;
 }
 
 // ===== CHECKOUT (website) =====
@@ -355,13 +468,13 @@ export async function paymentReceived(env, { bookingId, amountPence, stripeId, p
 
   if (b.status === "hold") {
     // The deposit's in: it's booked
-    await env.DB.prepare("UPDATE bookings SET status = 'booked', hold_until = NULL, updated_at = ? WHERE id = ?").bind(now, b.id).run();
-    b = await getBooking(env, b.id);
-    await syncEvent(env, b).catch((err) => console.log("Couldn't confirm the calendar event:", err));
-    await touched(env);
-    await noteClient(env, b);
-    await sendBookingEmail(env, "confirmation", b);
-    await tellStaff(env, b, `New booking: ${fullName(b)}`, [`Booked on the website, ${money(amountPence)} deposit paid.`]);
+    const where = b.source === "website" ? "on the website" : b.source === "staff" ? "by staff" : "in the chat";
+    const what = moneyState(b).balanceDue > 0 ? "deposit" : "full price";
+    if (await confirmIfPaid(env, b, `Made ${where}; ${money(amountPence)} ${what} paid online, so it's booked now.`)) return;
+    // (Less than the deposit: still held)
+    await syncEvent(env, b).catch((err) => console.log("Couldn't update the calendar event:", err));
+    await sendBookingEmail(env, "receipt", b, { amount: amountPence });
+    await tellStaff(env, b, `Part payment, still held: ${fullName(b)}`, [`${money(amountPence)} paid online; not booked until the whole deposit is paid.`]);
     return;
   }
   if (b.status === "cancelled" || b.status === "expired") {
@@ -382,20 +495,58 @@ export async function paymentReceived(env, { bookingId, amountPence, stripeId, p
 // A checkout page closed without paying: let a held time go
 export async function checkoutExpired(env, { bookingId, checkoutId }) {
   const b = await getBooking(env, bookingId);
-  if (b && b.status === "hold" && b.paid_pence === 0 && (!checkoutId || b.checkout_id === checkoutId)) await releaseHold(env, b);
+  // (Only the website's own checkout hold: a chat or staff hold keeps its time until it runs out)
+  if (b && b.status === "hold" && b.source === "website" && b.paid_pence === 0 && (!checkoutId || b.checkout_id === checkoutId)) await releaseHold(env, b);
 }
 
-export async function releaseHold(env, b) {
+// `notify`: email the customer that the held time was let go (the user, 22 Nov 2026: "yes please").
+// Not when they gave up themselves (closed the checkout with Cancel) or it never got to checkout.
+export async function releaseHold(env, b, { notify = true } = {}) {
   const { meta } = await env.DB.prepare("UPDATE bookings SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'hold'").bind(new Date().toISOString(), b.id).run();
   // Still seen in the calendar, greyed out and free ("DIDN'T PAY"); a test booking's just goes
   const after = meta.changes ? await getBooking(env, b.id) : null;
   if (after && !after.test) await syncEvent(env, after).catch((err) => console.log("Couldn't mark a let-go hold in the calendar:", err));
-  else if (after) await deleteEvent(env, b.event_id).catch((err) => console.log("Couldn't remove a hold from the calendar:", err));
+  else if (after) await deleteBookingEvent(env, after).catch((err) => console.log("Couldn't remove a hold from the calendar:", err));
   await touched(env);
+  if (after && notify && !after.test) await sendBookingEmail(env, "released", after);
 }
 
-// Every minute: holds whose checkout has run out are let go
+// Once: bookings made before the rule (booked, but the deposit never paid, session still to come)
+// go back to HELD, into the held calendar, until staff decide (no expiry, no email to the client).
+// The user, 22 Nov 2026: "Mehmet should not be on the calendar because he didn't make a deposit
+// or pay; he must be in a held area."
+export async function holdUnpaidBookings(env, now = Date.now()) {
+  const done = await env.DB.prepare("SELECT value FROM settings WHERE key = 'unpaid_held_v1'").first("value").catch(() => null);
+  if (done) return [];
+  const { results } = await env.DB.prepare(
+    "SELECT * FROM bookings WHERE status = 'booked' AND test = 0 AND ends_at > ? AND paid_pence - refunded_pence < MIN(deposit_pence, price_pence) ORDER BY starts_at"
+  )
+    .bind(new Date(now).toISOString())
+    .all();
+  const held = [];
+  for (const b of results) {
+    const { meta } = await env.DB.prepare("UPDATE bookings SET status = 'hold', hold_until = NULL, updated_at = ? WHERE id = ? AND status = 'booked'").bind(new Date(now).toISOString(), b.id).run();
+    if (!meta.changes) continue;
+    const after = await getBooking(env, b.id);
+    try {
+      await syncEvent(env, after);
+    } catch (err) {
+      console.log(`Couldn't move booking #${b.id} into the held calendar:`, err?.message);
+    }
+    await noteClient(env, after);
+    await tellStaff(env, after, `Moved to HELD (not paid): ${fullName(after)}`, ["Booked before the deposit rule, but nothing paid: it's held now, not booked, until the deposit is paid or staff mark it paid. The client wasn't emailed."]);
+    held.push(b.id);
+  }
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('unpaid_held_v1', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+    .bind(JSON.stringify({ at: new Date(now).toISOString(), held }))
+    .run();
+  if (held.length) await touched(env);
+  return held;
+}
+
+// Every minute: holds whose time has run out are let go (and, once, older unpaid bookings held)
 export async function expireHolds(env, now = Date.now()) {
+  await holdUnpaidBookings(env, now).catch((err) => console.log("Couldn't hold the unpaid bookings:", err?.message));
   const { results } = await env.DB.prepare("SELECT * FROM bookings WHERE status = 'hold' AND hold_until < ? LIMIT 20")
     .bind(new Date(now).toISOString())
     .all();
@@ -445,7 +596,7 @@ export async function cancelBooking(env, b, { by, notify = true, note = "", refu
     .run();
   let cancelled = await getBooking(env, b.id);
   // Still seen in the calendar, greyed out and free ("CANCELLED"); a test booking's just goes
-  if (cancelled.test) await deleteEvent(env, b.event_id).catch((err) => console.log("Couldn't remove the cancelled booking from the calendar:", err));
+  if (cancelled.test) await deleteBookingEvent(env, b).catch((err) => console.log("Couldn't remove the cancelled booking from the calendar:", err));
   else await syncEvent(env, cancelled).catch((err) => console.log("Couldn't mark the cancelled booking in the calendar:", err));
   await touched(env);
   await markReferralCancelled(env, b.id);
@@ -480,7 +631,8 @@ export async function cancelBooking(env, b, { by, notify = true, note = "", refu
 
 // Move to a new day and time (UK). Returns { ok, message }.
 export async function moveBooking(env, b, { date, time, by, notify = true, ignoreAvailability = false }) {
-  if (b.status !== "booked") return { ok: false, message: `Booking #${b.id} is ${b.status}, so it can't be moved.` };
+  // (A held one can be moved by staff too; it stays held)
+  if (b.status !== "booked" && b.status !== "hold") return { ok: false, message: `Booking #${b.id} is ${b.status}, so it can't be moved.` };
   const type = { id: b.type_id, name: b.session, duration: b.duration, changeover: b.changeover };
   const slot = await freeSlot(env, { date, time }, ukToday(), { type, ignoreBookingId: b.id });
   if (slot.problem && !(ignoreAvailability && slot.taken)) return { ok: false, taken: Boolean(slot.taken), message: slot.problem };
@@ -549,6 +701,14 @@ export async function changeExtras(env, b, { typeId = null, pricePence = null, p
     }
     lines.push(paid ? "Marked paid in full" : "Marked not paid");
     updated = await getBooking(env, b.id);
+    // Held and now paid: it's booked (into the studio's calendar, "You're booked in" to the client)
+    if (paid) {
+      const booked = await confirmIfPaid(env, updated, "Marked paid by staff, so it's booked now.");
+      if (booked) {
+        lines.push("It was held (not paid): it's booked now, in the studio's calendar, and the client has been emailed.");
+        return { booking: booked, lines };
+      }
+    }
   }
   await syncEvent(env, updated).catch((err) => console.log("Couldn't update the calendar event:", err));
   await touched(env);

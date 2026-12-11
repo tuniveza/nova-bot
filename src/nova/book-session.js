@@ -1,19 +1,22 @@
-// NovaBot booking a session for the customer, straight into the studio's calendar
+// NovaBot booking a session for the customer: HELD until the deposit is paid
 //
 // The customer chooses how to book: NovaBot books it for them in the chat (Nova
 // Portal's staff chat with book_session, the website with the booking card,
 // booking-form.js), or they book it themselves on the booking page.
 //
-// Booking it here checks the time is still free, puts it in Google Calendar
-// straight away, and emails the customer a confirmation from the studio's Gmail
-// with a secure link to pay the 50% deposit (Stripe). Staff phones get "New booking".
+// Booking it here checks the time is still free and HOLDS it: not booked, in the
+// separate held calendar, until the deposit (or the full price) is paid (the user,
+// 22 Nov 2026). The customer is emailed a secure link to pay the 50% deposit
+// (Stripe) from the studio's Gmail; once it's paid it's booked, moves into the
+// studio's calendar and they get "You're booked in" (bookings.js).
 
 import { senderId } from "../enquiries.js";
 import { bookingLink, dayInWords, freeSlot, normaliseTime, ukToday } from "./booking.js";
 import { bookAndAskForDeposit, isEmail } from "./bookings.js";
 import { googleReady } from "./google.js";
 import { stripeReady } from "./stripe.js";
-import { money, ukToMs } from "./studio.js";
+import { payLink } from "./emails.js";
+import { money, ukToMs, whenInWords } from "./studio.js";
 
 // How many sessions NovaBot will book for one visitor in 24 hours (stops abuse).
 // The setting "bookings_per_visitor" in the settings table overrides it ("unlimited" turns it off).
@@ -22,7 +25,7 @@ export const DEFAULT_BOOKINGS_PER_VISITOR = 2;
 export const BOOK_SESSION_TOOL = {
   name: "book_session",
   description:
-    "Book a session in the studio's calendar for the customer, so they don't have to do it themselves. Only use it once they've chosen to have you book it, seen a summary (session, day and date, start time, name, email, phone) and clearly said yes. The time is checked again first, then it goes straight into the calendar and they're emailed a confirmation with a link to pay the 50% deposit.",
+    "Hold a session for the customer, so they don't have to do it themselves. Only use it once they've chosen to have you book it, seen a summary (session, day and date, start time, name, email, phone) and clearly said yes. The time is checked again first, then it's HELD for them (not booked) and they're emailed a link to pay the 50% deposit. It's only booked once the deposit is paid.",
   input_schema: {
     type: "object",
     properties: {
@@ -53,10 +56,10 @@ book_session says it couldn't book.
    and ask "Shall I book it?".
 5. As soon as they say yes in any way ("yes", "correct", "that's right", "book it"),
    call book_session in that same reply. Don't ask again or re-summarise.
-- Only say a session is booked in the reply where book_session just said "Booked".
-  Never say it otherwise.
-- Once book_session says "Booked", say it's in the calendar and a confirmation with a
-  link to pay the deposit is on its way to their email.
+- A session is only booked once the deposit (or the full price) is paid. book_session
+  HOLDS it; never say it's booked or confirmed.
+- Once book_session says "Held", say the time is held for them, a link to pay the
+  deposit is on its way to their email, and it's booked as soon as the deposit's paid.
 - If book_session says it couldn't book, say so plainly and do what its message says.
   Book each session once.`;
 
@@ -113,14 +116,20 @@ export async function bookSession(env, input, { chatId, ip, staff = false }, tod
   const date = String(input.date || "");
 
   // Already booked (e.g. they said yes twice): don't book it again
-  const already = await env.DB.prepare("SELECT id FROM bookings WHERE email = ? AND type_id = ? AND status = 'booked' AND starts_at = ?")
+  const already = await env.DB.prepare("SELECT id, status FROM bookings WHERE email = ? AND type_id = ? AND status IN ('hold', 'booked') AND starts_at = ?")
     .bind(person.email, typeId, startIso(date, time))
     .first();
   if (already) {
+    const held = already.status === "hold";
     return {
       ok: true,
-      customer: `This session is already booked for you (#${already.id}). Check your email for the confirmation.`,
-      message: `Already booked (#${already.id}): you booked this session for them earlier. Don't book it again.`,
+      ...(held ? { payFirst: true } : {}),
+      customer: held
+        ? `This time is already held for you (#${already.id}). It's booked once the deposit is paid: check your email for the link.`
+        : `This session is already booked for you (#${already.id}). Check your email for the confirmation.`,
+      message: held
+        ? `Already held (#${already.id}): you held this session for them earlier; it's booked once the deposit is paid (link in their email). Don't call book_session again.`
+        : `Already booked (#${already.id}): you booked this session for them earlier. Don't book it again.`,
     };
   }
 
@@ -185,14 +194,18 @@ export async function bookSession(env, input, { chatId, ip, staff = false }, tod
 
   const b = made.booking;
   const when = `${dayInWords(slot.date)} at ${slot.time}`;
+  const until = b.hold_until ? ` until ${whenInWords(b.hold_until)} (UK time)` : "";
   return {
     ok: true,
-    booked: { id: b.id, session: b.session, when: `${when} (UK time)`, name: `${person.firstName} ${person.lastName}`, email: person.email },
-    customer: `Booked: ${when}. Your confirmation and a link to pay the ${money(b.deposit_pence)} deposit are on their way to ${person.email}.`,
+    // Held, not booked: nothing is booked until the deposit's paid (index.js, the booking card)
+    payFirst: true,
+    url: payLink(env, b, "deposit"),
+    booked: { id: b.id, session: b.session, when: `${when} (UK time)`, name: `${person.firstName} ${person.lastName}`, email: person.email, held: true },
+    customer: `Held for you: ${when}. It's booked once the ${money(b.deposit_pence)} deposit is paid. The link to pay is on its way to ${person.email}.`,
     message:
-      `Booked (#${b.id}): "${slot.type.name}" on ${when} (UK time) is in the calendar in ${person.firstName} ${person.lastName}'s name. ` +
-      `Tell them it's booked, and a confirmation with a secure link to pay the ${money(b.deposit_pence)} deposit is on its way to ${person.email}; the deposit secures it. ` +
-      "Don't give them a booking link, and don't call book_session again for this booking.",
+      `Held (#${b.id}), NOT booked: "${slot.type.name}" on ${when} (UK time) is held${until} in ${person.firstName} ${person.lastName}'s name. ` +
+      `Tell them the time is held for them, a secure link to pay the ${money(b.deposit_pence)} deposit is on its way to ${person.email}, and it's booked as soon as the deposit is paid. Never say it's booked or confirmed. ` +
+      "Don't call book_session again for this booking.",
   };
 }
 

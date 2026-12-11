@@ -1,0 +1,4 @@
+/* Nova tiles' Glyph icons: their own backdrop (the user, 27 Oct 2026: "glyph is nice it just needs a more fitting
+   backdrop"): a smooth app-icon face in the tile's colour, light at the top and deeper below, no nebula clouds, with the
+   finish's texture still over it */
+html[data-icons="glyph"] .nt > .pico:not(.nova-pico):not([data-p="visualizer"]) { background: var(--cg-tex, none), radial-gradient(120% 70% at 50% -10%, color-mix(in oklch, var(--tint) 55%, #fff 25%) 0%, transparent 60%), linear-gradient(180deg, color-mix(in oklch, var(--tint) 78%, #0a0614) 0%, color-mix(in oklch, var(--tint) 45%, #0a0614) 100%); }

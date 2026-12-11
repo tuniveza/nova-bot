@@ -1,0 +1,43 @@
+/* Nova Phone: Nova, every step Nova Agent takes, live (visualizer.js). The theme's colours only; each part has
+   its own colour, as on Nova Desk's Visualizer. */
+.page-in { --vz-input: var(--lilac); --vz-task: var(--soft); --vz-llm: var(--hi); --vz-browser: var(--accent); }
+.vz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.vz-head p { margin: 0 4px; }
+.vz-head .pill { flex: none; margin-top: 2px; }
+.vz-note { margin: -4px 4px 0; }
+.vz-counts .sum b { font-size: 22px; }
+
+/* the steps, oldest first */
+.vz-steps { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 20px; overflow: hidden; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--panel-rgb), .94); }
+.vz-steps > li + li { border-top: 1px solid rgba(var(--hi-rgb), .1); }
+.vz-empty { padding: 18px 16px; color: var(--muted); }
+.vz-step { display: grid; gap: 4px; padding: 10px 14px 10px 16px; box-shadow: inset 3px 0 0 transparent; }
+.vz-line { display: flex; align-items: center; gap: 8px; margin: 0; }
+.vz-line time { font: 400 13px/1.3 var(--f-mono); color: var(--muted); white-space: nowrap; }
+.vz-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 700 12px/1.5 var(--f-body); white-space: nowrap; color: var(--c, var(--soft)); background: rgba(var(--hi-rgb), .1); box-shadow: inset 0 0 0 1px var(--c, var(--soft)); }
+.vz-chip[data-p="input"] { --c: var(--vz-input); } .vz-chip[data-p="task"] { --c: var(--vz-task); }
+.vz-chip[data-p="llm"] { --c: var(--vz-llm); } .vz-chip[data-p="browser"] { --c: var(--vz-browser); }
+.vz-msg { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.vz-step.lv-start .vz-msg { color: var(--bright); }
+.vz-step.lv-ok .vz-msg { color: var(--ok); }
+.vz-step.lv-warn { box-shadow: inset 3px 0 0 var(--warn); } .vz-step.lv-warn .vz-msg { color: var(--warn); }
+.vz-step.lv-error { box-shadow: inset 3px 0 0 var(--bad); background: rgba(var(--bad-rgb), .07); } .vz-step.lv-error .vz-msg { color: var(--bad); }
+.vz-step.vz-task { padding-top: 14px; background: rgba(var(--hi-rgb), .07); }
+.vz-step.vz-task .vz-msg { font: 700 17px/1.35 var(--f-display); color: var(--bright); }
+.vz-link { justify-self: start; min-height: 40px; padding: 0 4px; font-size: 14px; }
+.vz-data { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(var(--deep-rgb), .85); font: 400 12px/1.45 var(--f-mono); color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vz-data[hidden] { display: none; }
+
+/* the anatomy, top to bottom: the part that's working lights up for a moment */
+.vz-anatomy { display: grid; gap: 4px; }
+.vz-node { --c: var(--muted); padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(var(--hi-rgb), .14); border-left: 4px solid var(--c); background: rgba(var(--panel-rgb), .92); transition: background .3s, border-color .3s; }
+.vz-node[data-part="input"] { --c: var(--vz-input); } .vz-node[data-part="task"] { --c: var(--vz-task); }
+.vz-node[data-part="llm"] { --c: var(--vz-llm); } .vz-node[data-part="browser"] { --c: var(--vz-browser); }
+.vz-node p { margin: 0; }
+.vz-node-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; color: var(--bright); }
+.vz-count { min-width: 24px; padding: 0 6px; border-radius: 10px; text-align: center; font-size: 13px; color: var(--c); }
+.vz-count:empty { display: none; }
+.vz-node.on { border-color: var(--c); background: rgba(var(--hi-rgb), .16); }
+.vz-node.bad { border-color: var(--bad); background: rgba(var(--bad-rgb), .14); }
+.vz-arrow { margin: 0; text-align: center; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .vz-node { transition: none; } }

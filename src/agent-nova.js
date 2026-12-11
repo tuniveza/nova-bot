@@ -104,6 +104,7 @@ import { handleCampaignsForAgent } from "./campaigns.js";
 import { handleOutreachForAgent } from "./outreach.js";
 import { handleSocialForAgent } from "./social.js";
 import { handleMoneyForAgent } from "./money.js";
+import { handleContractsForAgent } from "./contracts.js";
 import { handleGoogleForAgent } from "./google/index.js";
 import { tidyForAgent } from "./tidy.js";
 import { looksSession } from "./looks-account.js";
@@ -170,6 +171,8 @@ export async function handleAgentNova(request, env, pathname) {
   // Money: read, write and edit invoices (an admin approves and sends them in Portal), and log
   // expenses as unconfirmed (a person confirms them). No payments, sending or settings.
   if (pathname.startsWith("/nova-agent/money/")) return handleMoneyForAgent(env, pathname, body);
+  // Contracts: read, write and change drafts (never send, sign, cancel or remove: a person does that in Contracts)
+  if (pathname === "/nova-agent/contracts" || pathname.startsWith("/nova-agent/contracts/")) return handleContractsForAgent(env, pathname, body);
   // Test stuff: read only (what looks like a test, and why). Deleting is for an admin in Portal.
   if (pathname === "/nova-agent/tidy") return tidyForAgent(env);
   return Response.json({ error: "Not found" }, { status: 404 });

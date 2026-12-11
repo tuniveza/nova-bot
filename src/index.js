@@ -54,6 +54,7 @@ import { funnelOnSchedule } from "./funnel.js";
 import { googleOnSchedule } from "./google/index.js";
 import { relayWithDrive } from "./google/relay.js";
 import { handleInvoicePage } from "./money.js";
+import { handleContractPage, handleDropboxSignWebhook } from "./contracts.js";
 import { handleJoin } from "./fans.js";
 import { handleNoThanks } from "./outreach.js";
 import { handleStatus, cronHeartbeat, isStatusAddress } from "./status.js";
@@ -804,6 +805,10 @@ export default {
     if (pathname === "/unsubscribe") return handleUnsubscribe(request, env);
     // A client's invoice: see it, print it, pay it (src/money.js; the link's random secret is the key)
     if (pathname.startsWith("/invoice/")) return handleInvoicePage(request, env, pathname);
+    // A contract to sign: read it, sign it or decline it (src/contracts.js; the link's random secret is the key)
+    if (pathname.startsWith("/contract/")) return handleContractPage(request, env, pathname);
+    // Dropbox Sign's events about a contract sent through it (checked with its HMAC)
+    if (pathname === "/contracts/webhook/dropbox-sign") return handleDropboxSignWebhook(request, env);
 
     const origin = request.headers.get("Origin") || "";
     // In the sandbox, any page on this computer (localhost) may use it too
@@ -1468,14 +1473,14 @@ async function observatoryFiles(request, env, pathname) {
 // /agent/?open=<their address>. Inside Nova Agent's viewer (a frame) they load as themselves. The browser
 // says which (Sec-Fetch-Dest); the panels' own inside.js catches browsers that don't.
 // (wrangler.jsonc sends / and the panels' pages through here first: "run_worker_first".)
-const PANELS = ["/portal", "/calendar", "/notes", "/quests", "/board", "/console", "/app/memory", "/observatory", "/lossless", "/visualizer", "/admin", "/fixer", "/computer", "/invoicer"];
+const PANELS = ["/portal", "/calendar", "/notes", "/quests", "/board", "/console", "/app/memory", "/observatory", "/lossless", "/visualizer", "/admin", "/fixer", "/computer", "/invoicer", "/contracts"];
 // Under the panels' addresses but not pages: Lossless audio's signalling, connecting or signing in
 // with Google (Google won't show its pages inside a frame, so those leave Nova Agent for a moment, in
 // a popup, and come back), and an invoice's own page and PDF for staff (Nova Phone's Open opens it in
 // a tab; it was sent to /agent/?open=/portal/ and the invoice never showed: the phone audit, 27 Oct 2026)
-const NOT_PAGES = /^\/(lossless\/(ws|ice)|admin\/google(\/callback)?|app\/api\/money\/invoices\/[\w-]+\/(document|pdf))$/;
+const NOT_PAGES = /^\/(lossless\/(ws|ice)|admin\/google(\/callback)?|app\/api\/money\/invoices\/[\w-]+\/(document|pdf)|app\/api\/contracts\/\d+\/(document|pdf)|contracts\/webhook\/[\w-]+)$/;
 // /agent/<name>: Nova Agent with that panel open
-const PANEL_NAMES = { portal: "/portal/", calendar: "/calendar/", notes: "/notes/", quests: "/quests/", board: "/board/", console: "/console/", index: "/app/memory/", observatory: "/observatory/", lossless: "/lossless/", visualizer: "/visualizer", admin: "/admin", fixer: "/fixer/", computer: "/computer/", invoicer: "/invoicer/", nova: "/visualizer" };
+const PANEL_NAMES = { portal: "/portal/", calendar: "/calendar/", notes: "/notes/", quests: "/quests/", board: "/board/", console: "/console/", index: "/app/memory/", observatory: "/observatory/", lossless: "/lossless/", visualizer: "/visualizer", admin: "/admin", fixer: "/fixer/", computer: "/computer/", invoicer: "/invoicer/", contracts: "/contracts/", nova: "/visualizer" };
 const AGENT = "/agent/";
 // Every place's addresses: its own, with its group in it (/agent/tools/fixer: what Nova Agent shows in
 // the address bar while it's open), /agent/<name>, and the short one, like the website's (/fixer;
@@ -1497,6 +1502,9 @@ export const PLACES = [
   { name: "console", group: "helpers", open: "/console/" },
   { name: "manual", group: "helpers", open: "manual", also: ["help"] },
   { name: "invoicer", group: "", open: "/invoicer/", also: ["invoice", "invoices", "invoicing"] },
+  // (Contracts and agreements, over the Invoicer on the navigation panel: the user, 2 Nov 2026, "make it work on nova desk too".
+  // Not "contract": /contract/<token> is a signer's own page)
+  { name: "contracts", group: "", open: "/contracts/", also: ["agreements", "agreement"] },
   { name: "nova", group: "", open: "/visualizer", also: ["visualizer", "visualiser"] },
 ];
 const PLACE_GROUPS = ["apps", "plans", "tools", "helpers"];
@@ -1591,7 +1599,7 @@ function novaAgentPage(request, env, pathname) {
 // it opened Nova Agent); the test-invoice preview (invoice-preview/build.sh); and Nova Club's
 // pay-by-QR-code link with the pages the client lands on after (src/nova/club-terminal.js; 20 Oct 2026, a
 // scanned code opened Nova Agent's Portal instead of Stripe's payment page)
-const CUSTOMER_PAGES = /^\/(book(\/.*)?|booking\/[A-Za-z0-9_-]+|pay\/[A-Za-z0-9_-]+|referral|privacy|status(\.json)?|enquiry\/stop|join(\/confirm)?|unsubscribe|no-thanks|invoice\/[0-9a-f]{32}(\/(pay|pdf|email))?|invoice-preview\/.*|club\/terminal\/(go\/(test|live)\/cs_[A-Za-z0-9_]+|paid|cancelled))$/;
+const CUSTOMER_PAGES = /^\/(book(\/.*)?|booking\/[A-Za-z0-9_-]+|pay\/[A-Za-z0-9_-]+|referral|privacy|status(\.json)?|enquiry\/stop|join(\/confirm)?|unsubscribe|no-thanks|invoice\/[0-9a-f]{32}(\/(pay|pdf|email))?|contract\/[A-Za-z0-9_-]{43}(\/(document|pdf))?|invoice-preview\/.*|club\/terminal\/(go\/(test|live)\/cs_[A-Za-z0-9_]+|paid|cancelled))$/;
 function panelFor(pathname) {
   const place = placeFor(pathname);
   if (place && !(place.name === "portal" && !pathname.startsWith(AGENT))) return place.open;

@@ -1,0 +1,43 @@
+/* Nova Phone: the admin places (admin.js): Google, Test stuff, Referrals, Links, Test booking. The theme's colours only. */
+.admin-big { font-size: 19px; }
+.admin-under { margin-top: -4px !important; overflow-wrap: anywhere; }
+.admin-hint { margin: 0 4px; }
+.admin-note { color: var(--soft); }
+/* (Connect again, then Show the setup steps / Disconnect under it: the same 10px apart as every stack of buttons) */
+[data-g="connect"] + .btns { margin-top: 10px; }
+
+/* ---- Google: the setup steps, what to copy, each part ---- */
+.admin-step { display: grid; gap: 12px; }
+.admin-step > * { margin: 0; }
+.admin-step .card-title { scroll-margin-top: 12px; }
+.admin-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .18); background: rgba(var(--deep-rgb), .7); }
+.admin-copy code { flex: 1 1 12em; min-width: 0; font-family: var(--f-mono); font-size: 14px; line-height: 1.4; color: var(--bright); overflow-wrap: anywhere; }
+.admin-copy-btn { min-height: 44px; padding: 0 16px; }
+.admin-key { margin-top: 4px; }
+.admin-parts { display: grid; gap: 0; padding: 6px 12px; }
+.admin-part { display: grid; gap: 6px; padding: 12px 0; }
+.admin-part + .admin-part { border-top: 1px solid rgba(var(--hi-rgb), .1); }
+.admin-part > p { margin: 0 4px; }
+.admin-part .chip { justify-self: start; }
+.admin-part .chip svg.i { width: 18px; height: 18px; }
+.admin-part .switch > span { min-width: 0; }
+
+/* ---- Links ---- */
+.admin-link { display: flex; align-items: flex-start; gap: 6px; padding: 12px 6px 12px 16px; }
+.admin-link-main { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.admin-link-main b { font-weight: 600; color: var(--bright); line-height: 1.35; }
+.admin-url { font-family: var(--f-mono); font-size: 13px; line-height: 1.4; color: var(--hi); overflow-wrap: anywhere; word-break: break-word; }
+code.admin-url { color: var(--soft); }
+.admin-link[data-s="down"] { box-shadow: inset 4px 0 0 var(--bad); }
+.admin-link[data-s="down"] .admin-state { color: var(--bad); }
+.admin-link[data-s="up"] .admin-state { color: var(--ok); }
+.admin-state { color: var(--muted); }
+.admin-edit { flex: none; min-height: 44px; width: 44px; padding: 0; }
+
+/* (the choice of two as buttons: no button frame of their own) */
+.admin-place .seg-a { width: 100%; border: 0; }
+.admin-place .seg-a:not([aria-selected="true"]) { background: none; }
+/* (Referrals' four figures: two by two on a phone held upright, four in a row when there's room) */
+.admin-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) { .admin-sums { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.admin-sums .sum b { white-space: normal; }

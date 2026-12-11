@@ -70,7 +70,7 @@ describe("Calendar's own account", () => {
   });
 
   it("moves the bookings still to come into his calendar, out of the studio's, and emails him", async () => {
-    const { booking } = await createBooking(env, { type: TYPE, date: ukDay(3), time: "12:30", person, source: "chat", skipCheck: true });
+    const { booking } = await createBooking(env, { type: TYPE, date: ukDay(3), time: "12:30", person, source: "chat", status: "booked", skipCheck: true });
     expect(g.main.events.has(booking.event_id)).toBe(true);
 
     await signInEngineer();
@@ -101,10 +101,25 @@ describe("Calendar's own account", () => {
     expect(g.engineer.events.has(booking.event_id)).toBe(true);
     expect(g.main.events.size).toBe(0);
     const mail = g.main.emails.find((m) => /engineer@gmail\.test/.test(m.to));
-    expect(mail.subject).toBe("Nova: New booking: Emmanuel Adenmosun");
+    expect(mail.subject).toBe("Nova: Held, not paid: Emmanuel Adenmosun");
     expect(mail.text).toContain("In your Google Calendar: https://calendar.google.com/event?eid=");
     // The client's own email still goes from the studio's Gmail too
     expect(g.main.emails.some((m) => /emmanuel@example\.com/.test(m.to))).toBe(true);
+  });
+
+  it("emails the studio's inbox about each booking too (whoever reads info@ sees them)", async () => {
+    await signInEngineer();
+    await useCalendarAccount(env, "own");
+    const was = env.ENQUIRY_EMAIL_TO;
+    env.ENQUIRY_EMAIL_TO = "hello@studio.test";
+    try {
+      await bookAndAskForDeposit(env, { type: TYPE, date: ukDay(5), time: "10:00", person, source: "chat", skipCheck: true });
+      const mail = g.main.emails.find((m) => /hello@studio\.test/.test(m.to));
+      expect(mail.subject).toBe("Nova: Held, not paid: Emmanuel Adenmosun");
+      expect(mail.text).toContain("Emmanuel Adenmosun");
+    } finally {
+      env.ENQUIRY_EMAIL_TO = was;
+    }
   });
 
   it("switches back to the studio's calendar, taking the bookings with it", async () => {

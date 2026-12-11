@@ -168,6 +168,19 @@ describe("approval", () => {
 		expect(emails).toEqual([]);
 	});
 
+	it("Outreach's Pause all: Approve says to tap Run all first and nothing is sent; after Run all it goes", async () => {
+		const o = await draft();
+		expect((await portal("social/pause", { body: { paused: true } })).status).toBe(200);
+		const r = await portal(`outreach/${o.id}/approve`, { body: {} });
+		expect(r.status).toBe(409);
+		expect(r.data.error).toMatch(/Run all/);
+		expect((await row(o.id)).status).toBe("pending_approval");
+		expect(emails).toEqual([]);
+		expect((await portal("social/pause", { body: { paused: false } })).status).toBe(200);
+		expect((await portal(`outreach/${o.id}/approve`, { body: {} })).data.outreach.status).toBe("sent");
+		expect(emails).toHaveLength(1);
+	});
+
 	it("not set up (no sending key): Approve says so and nothing changes", async () => {
 		const o = await draft();
 		const r = await portal(`outreach/${o.id}/approve`, { body: {}, extraEnv: { MAIL_KEY: "" } });

@@ -95,8 +95,11 @@ describe("paying the deposit", () => {
     const b = await env.DB.prepare("SELECT * FROM bookings").first();
     expect(b).toMatchObject({ status: "hold", source: "website", price_pence: 20000, deposit_pence: 10000, email: "kai@example.com", starts_at: ukIso(day, "14:00") });
     const event = fakes.google.events.get(b.event_id);
-    expect(event.summary).toContain("HOLD");
+    expect(event.summary).toMatch(/^⛔ HELD · NOT PAID · Kai Lee/);
     expect(event.status).toBe("tentative");
+    // In the separate held calendar, "free" there (it never blocks the studio's schedule)
+    expect(fakes.google.where.get(b.event_id)).toBe("held");
+    expect(event.transparency).toBe("transparent");
     expect(event.extendedProperties.private.novaBooking).toBe(String(b.id));
 
     const checkout = fakes.stripe.sessions[0].form;
@@ -120,7 +123,9 @@ describe("paying the deposit", () => {
     expect(b).toMatchObject({ status: "booked", paid_pence: 10000, hold_until: null });
     const event = fakes.google.events.get(b.event_id);
     expect(event.status).toBe("confirmed");
-    expect(event.summary).toBe("DEPOSIT PAID · Kai Lee · " + b.session);
+    expect(event.summary).toBe("✅ BOOKED · DEPOSIT PAID · Kai Lee · " + b.session);
+    // Booked now: moved out of the held calendar into the studio's
+    expect(fakes.google.where.get(b.event_id)).toBe("main");
     expect(event.description).toContain("£100 paid, £100 due");
 
     expect(fakes.google.emails).toHaveLength(1);
@@ -165,7 +170,7 @@ describe("paying the deposit", () => {
     expect(b.status).toBe("expired");
     // Still seen in the calendar, greyed out and free (it no longer blocks the time)
     expect(fakes.google.events.get(b.event_id)).toMatchObject({ transparency: "transparent", colorId: "8" });
-    expect(fakes.google.events.get(b.event_id).summary).toMatch(/^DIDN'T PAY \(hold let go\) · Kai Lee/);
+    expect(fakes.google.events.get(b.event_id).summary).toMatch(/^✖ DIDN'T PAY \(hold let go\) · Kai Lee/);
 
     // And by the clock
     await startBooking(ukDay(11));
@@ -228,7 +233,7 @@ describe("the customer's booking page", () => {
     const after = await getBooking(env, b.id);
     expect(after.status).toBe("cancelled");
     expect(fakes.google.events.get(b.event_id)).toMatchObject({ transparency: "transparent", colorId: "8", reminders: { useDefault: false, overrides: [] } });
-    expect(fakes.google.events.get(b.event_id).summary).toMatch(/^CANCELLED · /);
+    expect(fakes.google.events.get(b.event_id).summary).toMatch(/^✖ CANCELLED · /);
     expect(fakes.google.events.get(b.event_id).description).toContain("Cancelled (by the customer). This time is free for other bookings.");
     expect(fakes.google.emails[0].subject).toMatch(/^Cancelled/);
     expect(fakes.google.emails[0].text).toContain("Your refund of £100 will be processed by the team");

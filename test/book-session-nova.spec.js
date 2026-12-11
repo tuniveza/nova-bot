@@ -7,7 +7,8 @@ import { STAFF_AUTH, STAFF_COOKIE } from "./sign-in.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src";
 import { bookSession, canBookSessions } from "../src/nova/book-session.js";
-import { getBooking } from "../src/nova/bookings.js";
+import { changeExtras, checkoutExpired, createBooking, expireHolds, getBooking, paymentReceived } from "../src/nova/bookings.js";
+import { getType } from "../src/nova/studio.js";
 import { BASE, clearTables, connectGoogle, installFakes, says, toolUse, ukDay, ukEvent, ukIso } from "./fakes.js";
 
 const RAP_2 = 64806309;
@@ -34,24 +35,92 @@ describe("book_session", () => {
     expect(out.ok).toBe(false);
   });
 
-  it("books it straight into the calendar and emails a confirmation with the deposit link", async () => {
+  it("HOLDS it (not booked) in the held calendar and emails the deposit link; booked only once it's paid", async () => {
     const day = ukDay(10);
     const out = await bookSession(env, { session_type_id: RAP_2, date: day, time: "2pm", ...person, notes: "Bringing a guitarist" }, { ip, chatId: "chat-12345678" });
     expect(out.ok).toBe(true);
-    expect(out.message).toMatch(/^Booked \(#\d+\)/);
+    expect(out.payFirst).toBe(true);
+    expect(out.message).toMatch(/^Held \(#\d+\), NOT booked/);
+    expect(out.customer).not.toMatch(/^Booked/);
     const b = await getBooking(env, out.booked.id);
-    expect(b).toMatchObject({ status: "booked", source: "chat", paid_pence: 0, deposit_pence: 10000, starts_at: ukIso(day, "14:00"), notes: "Bringing a guitarist", chat_id: "chat-12345678" });
-    expect(fakes.google.events.get(b.event_id).status).toBe("confirmed");
+    expect(b).toMatchObject({ status: "hold", source: "chat", paid_pence: 0, deposit_pence: 10000, starts_at: ukIso(day, "14:00"), notes: "Bringing a guitarist", chat_id: "chat-12345678" });
+    // Held for a day, never past the session
+    expect(Date.parse(b.hold_until) - Date.now()).toBeGreaterThan(23.9 * 3_600_000);
+    // In the held calendar: red, "free" (never blocks the schedule), tentative, NOT PAID first
+    const event = fakes.google.events.get(b.event_id);
+    expect(fakes.google.where.get(b.event_id)).toBe("held");
+    expect(event).toMatchObject({ status: "tentative", transparency: "transparent", colorId: "11" });
+    expect(event.summary).toMatch(/^⛔ HELD · NOT PAID · Ola Ade/);
+    // The email asks for the deposit; it never says "booked in"
     const email = fakes.google.emails[0];
-    expect(email.subject).toMatch(/^You're booked in/);
-    expect(email.text).toContain(`Pay the deposit: ${BASE}/pay/${b.token}?for=deposit`);
+    expect(email.subject).toMatch(/^Pay your deposit/);
+    expect(email.text).toContain("isn't booked until the deposit is paid");
+    expect(email.text).toContain(`${BASE}/pay/${b.token}?for=deposit`);
+
+    // The deposit comes in: booked, into the studio's calendar, "You're booked in"
+    await paymentReceived(env, { bookingId: b.id, amountPence: 10000, stripeId: "pi_held_1", purpose: "deposit" });
+    const paid = await getBooking(env, b.id);
+    expect(paid).toMatchObject({ status: "booked", hold_until: null, paid_pence: 10000 });
+    expect(fakes.google.where.get(b.event_id)).toBe("main");
+    expect(fakes.google.events.get(b.event_id)).toMatchObject({ status: "confirmed", transparency: "opaque", colorId: "9" });
+    expect(fakes.google.events.get(b.event_id).summary).toMatch(/^✅ BOOKED · DEPOSIT PAID · Ola Ade/);
+    expect(fakes.google.emails.at(-1).subject).toMatch(/^You're booked in/);
+  });
+
+  it("a held one marked paid by staff (cash) is booked too", async () => {
+    const out = await bookSession(env, { session_type_id: RAP_2, date: ukDay(11), time: "14:00", ...person }, { ip: "staff", staff: true });
+    const b = await getBooking(env, out.booked.id);
+    // Made by staff: held until staff decide (no time limit)
+    expect(b).toMatchObject({ status: "hold", hold_until: null });
+    const { booking, lines } = await changeExtras(env, b, { paid: true });
+    expect(booking).toMatchObject({ status: "booked", hold_until: null });
+    expect(lines.join(" ")).toContain("it's booked now");
+    expect(fakes.google.where.get(b.event_id)).toBe("main");
+    expect(fakes.google.events.get(b.event_id).summary).toMatch(/^✅ BOOKED · PAID IN FULL/);
+  });
+
+  it("an older booking with nothing paid goes back to HELD, once, with no email to the client", async () => {
+    // Booked before the rule, deposit never paid (like Mehmet's)
+    const { booking: old } = await createBooking(env, { type: getType(RAP_2), date: ukDay(3), time: "20:00", person: { firstName: "Mehmet", lastName: "Suleyman", email: "m@example.com" }, source: "chat", status: "booked", skipCheck: true });
+    // …and one that's paid its deposit, which stays booked
+    const { booking: paidOne } = await createBooking(env, { type: getType(RAP_2), date: ukDay(4), time: "12:00", person: { firstName: "Sam", lastName: "Paid", email: "s@example.com" }, source: "website", status: "booked", skipCheck: true });
+    await env.DB.prepare("UPDATE bookings SET paid_pence = deposit_pence WHERE id = ?").bind(paidOne.id).run();
+    fakes.google.emails.length = 0;
+
+    await expireHolds(env);
+    const held = await getBooking(env, old.id);
+    expect(held).toMatchObject({ status: "hold", hold_until: null });
+    expect(fakes.google.where.get(old.event_id)).toBe("held");
+    expect(fakes.google.events.get(old.event_id).summary).toMatch(/^⛔ HELD · NOT PAID · Mehmet Suleyman/);
+    expect((await getBooking(env, paidOne.id)).status).toBe("booked");
+    expect(fakes.google.emails.some((m) => /m@example\.com/.test(m.to))).toBe(false);
+
+    // Only once: a later run leaves things alone, and no time limit lets it go
+    await env.DB.prepare("UPDATE bookings SET status = 'booked' WHERE id = ?").bind(old.id).run();
+    await expireHolds(env, Date.now() + 7 * 86_400_000 - 3_600_000);
+    expect((await getBooking(env, old.id)).status).toBe("booked");
+  });
+
+  it("a chat hold isn't let go when a checkout page closes; only when its own time runs out", async () => {
+    const out = await bookSession(env, { session_type_id: RAP_2, date: ukDay(10), time: "14:00", ...person }, { ip });
+    const b = await getBooking(env, out.booked.id);
+    await checkoutExpired(env, { bookingId: b.id, checkoutId: null });
+    expect((await getBooking(env, b.id)).status).toBe("hold");
+    fakes.google.emails.length = 0;
+    await expireHolds(env, Date.parse(b.hold_until) + 60_000);
+    expect((await getBooking(env, b.id)).status).toBe("expired");
+    // The customer hears it was let go (not booked, nothing charged), with a way to book again
+    const mail = fakes.google.emails.find((m) => m.to.includes("ola@example.com"));
+    expect(mail.subject).toMatch(/^Not booked: your held time on .+ has been let go$/);
+    expect(mail.text).toContain("the deposit wasn't paid in time");
+    expect(mail.text).toContain(`${BASE}/book?session=${RAP_2}`);
   });
 
   it("doesn't book the same session twice", async () => {
     const input = { session_type_id: RAP_2, date: ukDay(10), time: "14:00", ...person };
     await bookSession(env, input, { ip });
     const again = await bookSession(env, input, { ip });
-    expect(again.message).toContain("Already booked");
+    expect(again.message).toContain("Already held");
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM bookings").first()).n).toBe(1);
   });
 

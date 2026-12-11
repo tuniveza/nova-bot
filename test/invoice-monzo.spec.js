@@ -25,11 +25,12 @@ describe("on the invoice", () => {
 		expect(html).toContain('class="monzo"');
 		expect(html).toMatch(/a\.monzo\{[^}]*background:var\(--blend\)/);
 	});
-	it("under a card button it's the outline, in the theme's accent", () => {
+	it("under a card button it's the same Monzo coral button (8 Nov 2026: no outline any more)", () => {
 		const html = invoiceDocument(invoice, [], "balance", settings, "2026-10-16", { page: { cardForm: "<form><button>Pay by card</button></form>", nonce: "n" } });
 		expect(html).toContain('class="monzo second"');
 		expect(html).toContain("Pay £200.00 with Monzo");
-		expect(html).toMatch(/a\.monzo\.second\{[^}]*color:var\(--accent\)/);
+		expect(html).not.toMatch(/a\.monzo\.second\{[^}]*color:var\(--accent\)/);
+		expect(html).toMatch(/\.quickpay a\.monzo\.second\{--cg-tex:url\("[^"]*"\) 0 0\/64px 64px;color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\)/);
 	});
 	it("in every theme and mode (the accent it takes is the theme's own)", () => {
 		for (const t of INVOICE_THEMES)
@@ -62,54 +63,41 @@ describe("easy to pay on the client's page (18 Oct 2026)", () => {
 		// (one Monzo button on the page, 19 Oct 2026: How to pay has the bank details, not the button again)
 		expect(html.split("Pay £100.00 with Monzo").length).toBe(2);
 	});
-	it("Monzo's M as a quiet pattern behind the words (no big M), a lighter shade of the theme's colours", () => {
+	it("in Monzo's colours: a coral gradient, white words, no stripes, M's or sky (8 Nov 2026)", () => {
 		const html = page(bankSettings);
-		expect(html).toContain('<a aria-describedby="quickpay-help" class="monzo" href="https://monzo.me/novacane/100.00?d=NS-0007" rel="noopener"><span class="nvsky" aria-hidden="true"></span><span class="mzwash" aria-hidden="true"></span><span class="mzgap" aria-hidden="true"></span><span class="mzgrain" aria-hidden="true"></span><span class="mzcorners" aria-hidden="true"></span><span class="mzgapglass" aria-hidden="true"></span><span class="mzshine" aria-hidden="true"></span>Pay £100.00 with Monzo</a>');
-		// (Novacane's sky merged over it: its nebula glow, blended in; no stars or sparkles)
-		expect(html).toMatch(/\.nvsky\{position:absolute;inset:0;z-index:-1;background:radial-gradient[^}]*mix-blend-mode:screen/);
-		expect(html).not.toMatch(/\.nvsky\{[^}]*url\(/);
-		// (no inner border: what filled the gap, stripes under glass, now fills the whole button)
-		expect(html).not.toMatch(/mzinner|mzstripes/);
-		expect(html).toMatch(/\.mzgap,\.mzgapglass\{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none\}/);
-		expect(html).not.toMatch(/clip-path:polygon\(evenodd/);
-		// (Monzo's stripes across the whole button, cut away where the M's sit, and its colours washed over it lightly)
-		expect(html).toMatch(/\.mzgap\{background:repeating-linear-gradient\(135deg,#FF6E5A 0 1\.5px,transparent 1\.5px 4px,[^}]*mix-blend-mode:overlay;[^}]*mask:linear-gradient\(#000 0 0\) exclude,url\("data:image\/svg\+xml,[^"]*M4\.244[^}]*auto 100% round/);
-		// (the words kept crisp over the busy texture: a soft shadow in the theme's own colour)
-		expect(html).toMatch(/\.paynow a\.monzo:not\(\.second\)\{background:linear-gradient\(90deg,#[0-9A-F]{6},#[0-9A-F]{6}\);text-shadow:0 1px 2px/);
-		// (the gradient's darker end lifted towards white, so it runs lighter)
-		const [left, right] = html.match(/\.paynow a\.monzo:not\(\.second\)\{background:linear-gradient\(90deg,(#[0-9A-F]{6}),(#[0-9A-F]{6})\)/).slice(1);
-		const accents = [html.match(/--accent:(#[0-9A-Fa-f]{6})/)[1], html.match(/--accent2:(#[0-9A-Fa-f]{6})/)[1]].map((h) => h.toUpperCase());
-		expect([left, right].filter((h, i) => h === accents[i]).length).toBe(1);
-		// (a texture on the outer border: a speckle of grain and a fine crosshatch)
-		expect(html).toMatch(/\.paynow a\.monzo::after\{[^}]*background:url\("data:image\/svg\+xml,[^"]*feTurbulence[^}]*repeating-linear-gradient\(45deg,[^}]*repeating-linear-gradient\(135deg,/);
-		// (the M's over the stripes, so they come through)
-		expect(html.indexOf('class="mzgrain"')).toBeGreaterThan(html.indexOf('class="mzgap"'));
-		expect(html).toMatch(/\.mzwash\{[^}]*linear-gradient\(100deg,#FF6E5A 0%,#FFC453 32%,#5BD0B8 66%,#4AA3DF 100%\)[^}]*mix-blend-mode:soft-light/);
-		expect(html).toMatch(/\.mzgap\{background:repeating-linear-gradient\(135deg,#FF6E5A[^}]*#4AA3DF/);
-		expect(html).toContain("@media (prefers-reduced-motion:reduce){.mzgapglass{transition:none}}");
-		expect(html).not.toMatch(/mzring|mzglass\b/);
-		expect(html).not.toContain('class="mz"');
-		// (a fine grain of tiny M's over the whole button: thirty a tile, each turned its own way, eight shades)
-		expect(html).toMatch(/\.mzgrain\{[^}]*background:url\("data:image\/svg\+xml,[^"]*M4\.244[^}]*auto 100% round;/);
-		const pattern = decodeURIComponent(html.match(/\.mzgrain\{[^}]*?background:url\("data:image\/svg\+xml,([^"]+)"/)[1]);
-		// (in drastically different sizes: from near the button's height down to a couple of pixels)
-		const sizes = [...pattern.matchAll(/scale\(([\d.]+)\)/g)].map((m) => Number(m[1]));
-		expect(pattern.split("M4.244").length - 1).toBe(sizes.length);
-		expect(sizes.length).toBeGreaterThan(24);
-		expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(10);
-		expect(new Set([...pattern.matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1])).size).toBe(8);
-		expect(new Set([...pattern.matchAll(/rotate\((-?\d+)\)/g)].map((m) => m[1])).size).toBeGreaterThan(15);
-		// (no money in it any more)
-		for (const piece of ["M3 6h18a2 2", "M12 2a10 10", "M3 6a9 3.5"]) expect(pattern).not.toContain(piece);
-		expect(html).toMatch(/\.monzo\.second \.mzgrain\{background-image:url\("data:image\/svg\+xml,/);
-		// (Monzo's line stripes in the four corners, two ways)
-		expect(html).toMatch(/\.mzcorners::before\{background:repeating-linear-gradient\(45deg,#FF6E5A[^}]*#4AA3DF[^}]*circle at 0 0[^}]*circle at 100% 100%/);
-		expect(html).toMatch(/\.mzcorners::after\{background:repeating-linear-gradient\(135deg,[^}]*circle at 100% 0[^}]*circle at 0 100%/);
-		// (a reflective sheen and shine over it all, its glints drifting only on hover or focus)
-		expect(html).toMatch(/\.mzshine\{[^}]*linear-gradient\(180deg,rgba\(255,255,255,\.34\)[^}]*linear-gradient\(110deg/);
-		expect(html).toContain("@media (prefers-reduced-motion:reduce){.mzshine{transition:none}}");
-		// (its thick border fades from the M's ink on the left)
-		expect(html).toMatch(/\.paynow a\.monzo::after\{[^}]*padding:3px;background:url[^}]*linear-gradient\(90deg,currentColor 0%/);
+		expect(html).toContain('<a aria-describedby="quickpay-help" class="monzo" href="https://monzo.me/novacane/100.00?d=NS-0007" rel="noopener">Pay £100.00 with Monzo</a>');
+		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{--cg-tex:url\("[^"]*"\) 0 0\/64px 64px;color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(135deg,color-mix\(in srgb,#FF4F40 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#FF6A4D 64%,var\(--accent\)\) 55%,color-mix\(in srgb,#FF9459 55%,var\(--accent2\)\) 100%\)/);
+		for (const gone of ["mzgap", "mzwash", "mzcorners", "mzshine", "mzgrain", "nvsky", "M4.244"]) expect(html).not.toContain(gone);
+		// (it comes after the theme's own button style, so it wins; a rise on hover, still for less motion)
+		expect(html.lastIndexOf(".quickpay a.monzo.second{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
+		expect(html).toMatch(/\.quickpay a\.monzo:hover,\.quickpay a\.monzo\.second:hover\{filter:none;transform:translateY\(-1px\)/);
+		expect(html).toContain("@media (prefers-reduced-motion:reduce){.paynow a.monzo{transition:none}");
+		// (Cosmo Glass over both buttons, 8 Nov 2026: a band of light and a faint stone relief drawn as SVG;
+		// still, and gone in forced colours)
+		expect(html).toMatch(/:root\{--cg-sheen:linear-gradient\(180deg,rgba\(255,255,255,\.24\)[^}]*--cg-neb:linear-gradient\(transparent,transparent\)\}/);
+		// (the stone's shading in each button's own colour, never black or white: its own texture on each)
+		for (const sel of [/\.paynow form button,\.quickpay \.paynow form button\{--cg-tex:url\("data:image\/svg\+xml,([^"]+)"\)/, /\.quickpay a\.monzo\.second\{--cg-tex:url\("data:image\/svg\+xml,([^"]+)"\)/]) {
+			const svg = decodeURIComponent(html.match(sel)[1]);
+			expect(svg).toContain("feDiffuseLighting");
+			expect(svg).not.toMatch(/values="0 0 0 0 (0|1) 0 0 0 0 (0|1) 0 0 0 0 (0|1) /);
+		}
+		// (rock, not cloud: no soft round glows in it)
+		// (the stone in each button's own colour: laid on in overlay, never grey)
+		expect(html).toMatch(/\.paynow form button,\.quickpay \.paynow form button\{[^}]*background-blend-mode:normal,overlay,normal,normal;/);
+		expect(html).toMatch(/\.paynow a\.monzo,\.quickpay a\.monzo,\.quickpay a\.monzo\.second\{[^}]*background-blend-mode:normal,overlay,normal,normal;/);
+		expect(html.match(/:root\{--cg-sheen[^}]*\}/)[0]).not.toContain("radial");
+		expect(html).toContain("@media (forced-colors:active){:root{--cg-sheen:none;--cg-neb:none}");
+	});
+	it("the pay buttons centred under the amount; the card button in Stripe's look, tinted with the theme (8 Nov 2026)", () => {
+		const html = invoiceDocument(invoice, [], "deposit", bankSettings, "2026-10-16", { page: { cardForm: "<form><button>Pay by card</button></form>", nonce: "n" } });
+		expect(html).toContain('<div class="paynow"><form><button>Pay by card</button></form><a ');
+		expect(html).toMatch(/\.quickpay\{display:flex;flex-direction:column;align-items:center;[^}]*text-align:center\}/);
+		expect(html).toContain(".quickpay .paynow{margin:0;justify-content:center}");
+		expect(html).not.toMatch(/\.quickpay[^{]*\{[^}]*flex-end/);
+		// (Stripe's blurple, a little of the theme's two colours mixed in; white words, a padlock before them)
+		expect(html).toMatch(/\.quickpay \.paynow form button\{[^}]*color:#fff;background:var\(--cg-sheen\),var\(--cg-tex\),var\(--cg-neb\),linear-gradient\(180deg,color-mix\(in srgb,#7A73FF 72%,var\(--accent\)\) 0%,color-mix\(in srgb,#635BFF 55%,var\(--accent2\)\) 100%\)/);
+		expect(html).toMatch(/\.paynow form button::before\{content:"";[^}]*mask:url\("data:image\/svg\+xml,/);
+		expect(html.lastIndexOf(".quickpay .paynow form button{")).toBeGreaterThan(html.lastIndexOf(".quickpay a.monzo,.quickpay .paynow button{"));
 	});
 	it("no bank details: no bank line; a Monzo payment link (no amount): just 'Opens Monzo to pay.'", () => {
 		expect(page(settings)).not.toContain("No Monzo?");

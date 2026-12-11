@@ -1,0 +1,306 @@
+/* Nova Phone: Contracts and agreements (contracts.js). Built on Money's pieces (money.css: the totals strip, the
+   filters, the steps as tabs, the contract's picture), so it looks like the Invoicer beside it. Only what those don't
+   have; the theme's colours only, the same on every engine. Each step compact, its most-used parts together on the
+   first screen; a phone on its side puts a step's two halves side by side (Money's own test for sideways). */
+
+/* the list: six filters in one row, smaller words before they'd ever wrap */
+.ct-filters .money-filter { font-size: clamp(11px, 3.2vw, 14px); }
+
+/* one contract: where it is, on one line under the title bar */
+.ct-strip { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 4px; font-size: 14px; }
+.ct-strip-n { min-width: 0; color: var(--bright); font-weight: 600; overflow-wrap: anywhere; }
+.ct-strip-say { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+/* its four stages: Money's tab bar, four across */
+.ct-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ct-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.ct-pane[hidden] { display: none; }
+
+/* a step's two halves: one above the other upright, side by side on a phone on its side */
+.ct-split, .ct-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.ct-col > * { margin: 0; }
+
+/* Write: the details two across, tight */
+.ct-form { gap: 10px; }
+.ct-form .field { gap: 4px; }
+.ct-form .field > span { font-size: 13px; }
+.ct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.ct-form .input:disabled { opacity: .6; }
+.ct-form .form-said { margin: 0 4px; min-height: 1.3em; }
+.ct-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ct-locked svg.i { width: 16px; height: 16px; }
+.ct-link { padding: 0; border: 0; background: none; color: var(--hi); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ct-col > .money-top { padding: 0 4px; }
+.ct-col .btn.money-small { min-height: 40px; }
+/* a clause: its heading, and its first words under it (a tap opens it whole) */
+.ct-clause, .ct-signer {
+  display: grid; gap: 2px; width: 100%; min-height: 48px; padding: 9px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; overflow-wrap: anywhere;
+}
+.ct-clause b { color: var(--bright); font-weight: 600; line-height: 1.3; }
+.ct-clause span { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.ct-clause:active, .ct-signer:active { background: rgba(var(--hi-rgb), .1); }
+.ct-clause:focus-visible, .ct-signer:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; border-radius: 12px; }
+/* a signer: who, their email and where they've got to, on one row */
+.ct-signer { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-block: 7px; }
+.ct-signer .av, .ct-signlist .av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(var(--hi-rgb), .16); color: var(--soft); font: 700 14px/1 var(--f-display); }
+.ct-who { display: grid; gap: 1px; min-width: 0; }
+.ct-who b { color: var(--bright); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.ct-who span { color: var(--muted); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.ct-remove { min-height: 44px; color: var(--bad); }
+
+/* Agent: the talk, a few ideas to tap, the box to write in; the contract's top above it (upright) or beside it
+   (sideways), drawn again after every change */
+.ct-talk { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.ct-msgs { display: grid; gap: 8px; }
+.ct-msg { max-width: 88%; padding: 9px 13px; border-radius: 16px; overflow-wrap: anywhere; }
+.ct-msg p { margin: 0; line-height: 1.4; }
+.ct-msg.nova { justify-self: start; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--panel-rgb), .94); border-bottom-left-radius: 6px; }
+.ct-msg.me { justify-self: end; background: rgba(var(--hi-rgb), .2); color: var(--bright); border-bottom-right-radius: 6px; }
+.ct-msg.bad { border-color: rgba(var(--bad-rgb), .45); color: var(--bad); }
+.ct-thinking { opacity: .7; }
+.ct-changes { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ok); }
+.ct-changes li { display: flex; align-items: flex-start; gap: 6px; }
+.ct-changes svg.i { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+.ct-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.ct-chip { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.ct-ask { display: flex; align-items: flex-end; gap: 8px; }
+.ct-ask .ct-say { flex: 1 1 auto; min-height: 52px; padding-block: 14px; resize: none; }
+.ct-ask .ct-send { flex: none; width: 52px; padding: 0; }
+
+/* Sign: where it is and who's signed, what can be done now, the versions; the contract under them (beside them
+   sideways), as tall as it is (the page's one area scrolls it, no box scrolling inside a box) */
+.ct-state { display: grid; gap: 8px; padding: 12px 14px; }
+.ct-state > * { margin: 0 !important; }
+.ct-signlist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ct-signlist li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ct-signlist .ct-who { flex: 1 1 auto; }
+.ct-copy { flex: none; }
+.ct-ver { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+.ct-ver .ct-who { flex: 1 1 auto; }
+.ct-ver .btn.money-small { min-height: 40px; }
+.ct-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--warn); }
+.ct-missing svg.i { flex: none; width: 16px; height: 16px; }
+.ct-missing span { flex: 1 1 12em; overflow-wrap: anywhere; }
+
+/* The contract itself, as the signer sees it (Nova Bot's contractHtml: nc-…), in the theme: on Sign whole, as tall as
+   it is (the page's one area scrolls it); on Agent whole too, under the talk or beside it */
+.ct-doc { padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--deep-rgb), .6); color: var(--text); overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+.ct-doc .nc-head h1 { margin: 0 0 2px; font: 700 19px/1.3 var(--f-display); color: var(--bright); }
+.ct-doc .nc-num { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.ct-doc .nc-clauses { margin: 0; padding-left: 1.3em; }
+.ct-doc .nc-clause { margin: 0 0 10px; }
+.ct-doc .nc-clause::marker { color: var(--hi); font-weight: 700; }
+.ct-doc .nc-clause h3 { margin: 0 0 2px; font: 700 15px/1.35 var(--f-body); color: var(--bright); }
+.ct-doc .nc-clause p { margin: 0; }
+.ct-doc .nc-missing { padding: 0 3px; border-radius: 4px; background: rgba(var(--warn-rgb), .2); color: var(--warn); }
+.ct-doc .nc-signers h2 { margin: 14px 0 6px; font: 700 15px/1.3 var(--f-body); color: var(--bright); }
+.ct-doc .nc-signer { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid rgba(var(--hi-rgb), .12); }
+.ct-doc .nc-signer small { color: var(--muted); font-size: 13px; }
+.ct-doc .nc-sig { display: block; max-width: min(240px, 100%); max-height: 80px; margin: 4px 0; border-radius: 8px; background: #fff; }
+
+/* ---- One screen, each part in its own box (the user, 2 Nov 2026: "on every area there is no offscreen and if there
+   needs to be it's a scrollable area within a set boundary much like the invoicer", "I want the least amount of
+   scrolling and clicking"). The page never scrolls: the steps and where it is stay at the top; under them a step fills
+   the rest of the room, and each of its parts that can't fit scrolls inside its own box (.ct-scroll), the edge with
+   more beyond it fading as on the Invoicer's list. Each stage scrolls as one box with Next under it; Send is where it
+   is and its buttons over the contract (beside it sideways). Sideways a stage's two halves sit side by side. ---- */
+.page:has(> .page-in > .ct-body) { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 14px; }
+.page:has(> .page-in > .ct-body) > .page-in { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ct-head { display: grid; gap: 6px; flex: none; min-width: 0; }
+.ct-head > .money-tabs { margin: 0; }
+.ct-body { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+.ct-body > .ct-pane { min-height: 0; height: 100%; }
+.ct-scroll { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.ct-scroll::-webkit-scrollbar { display: none; }
+.ct-scroll.sc-down { -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.ct-scroll.sc-up { -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); }
+.ct-scroll.sc-up.sc-down { -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 22px), transparent); }
+
+/* A stage: what it's for on one line, its body in one box that scrolls if it must, Next under it, always in view */
+.ct-stage { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-height: 0; }
+.ct-stagehead { padding: 0 4px; }
+.ct-stage-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; margin-inline: -4px; padding: 2px 4px 6px; }
+.ct-stage-body > * { min-width: 0; }
+/* (each part as tall as it is: the box scrolls, its parts never squash) */
+.ct-stage-body { grid-auto-rows: max-content; }
+.ct-stage-body .ct-talk { min-height: auto; }
+.ct-col { gap: 10px; }
+.ct-next { margin: 0; }
+.ct-talk { min-height: 0; }
+.ct-msgs { align-content: start; padding: 2px; }
+/* (a box's parts keep their own height: the box scrolls, they never squash) */
+.ct-split > .ct-scroll { display: flex; flex-direction: column; gap: 12px; }
+.ct-split > .ct-scroll > * { flex: none; }
+/* Send upright: where it is and the buttons (their own box, at most 55% of the room), the contract under them */
+.ct-pane-send { grid-template-rows: auto minmax(0, 1fr); }
+.ct-pane-send > .ct-split { min-height: 0; grid-template-rows: fit-content(55%) minmax(0, 1fr); gap: 10px; }
+.ct-pane-send .ct-col { gap: 10px; padding: 1px; }
+.ct-pane-send .ct-doc { min-height: 0; }
+/* the buttons: a drawing over a short name, as many across as fit (names never wrap) */
+.ct-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
+.btn.ct-act { flex-direction: column; gap: 2px; min-height: 54px; padding: 4px 6px; font-size: 13px; line-height: 1.15; white-space: nowrap; }
+.btn.ct-act svg.i { width: 19px; height: 19px; }
+.ct-state { gap: 6px; padding: 10px 12px; }
+.ct-signlist { gap: 4px; }
+.ct-signlist .av { display: none; }
+.ct-who small { font-weight: 400; font-size: 12px; }
+.sheet .ct-versions { margin: 0 0 10px; }
+
+/* a phone on its side: the steps and where it is on one line; each step's two parts side by side, each its own box
+   as tall as the room */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ct-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .ct-head > .money-tabs .money-tab { min-height: 36px; }
+  .ct-strip { font-size: 13px; }
+  .ct-strip-say { white-space: nowrap; }
+  .page:has(> .page-in > .ct-body) > .page-in { gap: 6px; }
+  .page:has(> .page-in > .ct-body) { padding-bottom: 8px; }
+  .ct-split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; min-height: 0; }
+  .ct-grid { gap: 8px; }
+  /* (a stage's two halves side by side in its one box; what it's for and Next slimmer) */
+  .ct-stage { gap: 6px; }
+  .ct-stage-body.ct-two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  .ct-stage-body.ct-two > .ct-locked { grid-column: 1 / -1; }
+  .btn.ct-next { min-height: 40px; }
+  .ct-pane-send > .ct-split { grid-template-rows: minmax(0, 1fr); }
+  .btn.ct-act { min-height: 46px; }
+}
+/* (Version N at the top: a tap shows its versions, in a sheet) */
+.ct-verlink { color: var(--soft); font-weight: 600; min-height: 32px; }
+/* (Sign now, beside your own name; your signing page in its sheet, a set height that scrolls inside) */
+.btn.ct-signme { flex: none; min-height: 40px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.btn.ct-signme svg.i { width: 17px; height: 17px; }
+.ct-signframe { display: block; width: 100%; height: min(62dvh, 620px); border: 1px solid rgba(var(--hi-rgb), .16); border-radius: 14px; background: #fff; }
+/* (Words: the box to write in first, then the ideas, then what was said) */
+.ct-talk { display: flex; flex-direction: column; gap: 8px; }
+.ct-talk > * { flex: none; }
+.ct-ask { order: -2; }
+.ct-suggest { order: -1; }
+/* (New contract: the templates as chips that wrap, one chosen) */
+.ct-tpls { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ct-tpls legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.ct-tpl-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 6px; }
+.chip.ct-tpl { justify-content: flex-start; min-height: 44px; padding: 6px 12px; font-size: 14px; line-height: 1.2; white-space: nowrap; text-align: left; }
+.chip.ct-tpl[aria-checked="true"] { background: var(--grad, var(--hi)); color: var(--on-accent, #fff); border-color: transparent; }
+.ct-sendmore { margin: 0; }
+
+/* ---- A phone on its side, roomier (the user, 2 Nov 2026: "fix the dimension of the ui; it's overlapping"): what the
+   stage is for is said by its tab, and Next stands beside the stage's box instead of under it, so the box has the
+   height ---- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ct-stage { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); gap: 8px; }
+  .ct-stage > .ct-stagehead { display: none; }
+  .ct-stage > .ct-stage-body { grid-column: 1; grid-row: 1; }
+  .ct-stage > .ct-next { grid-column: 2; grid-row: 1; align-self: end; width: auto; min-width: 104px; min-height: 48px; padding-inline: 14px; }
+  .ct-pane-send { grid-template-rows: minmax(0, 1fr); }
+  .ct-pane-send > .ct-split { grid-row: 1; }
+}
+
+/* ---- Every word in Contracts centred, at every stage (the user, 2 Nov 2026: "center all text in nova contract at any
+   stage"): titles, labels, what's typed, the lists, the talk, the buttons. (The contract's own clauses, long legal
+   paragraphs, keep their lines straight on the left so they can be read; their headings are centred.) ---- */
+.ct-head, .ct-body { text-align: center; }
+.ct-strip { justify-content: center; flex-wrap: wrap; }
+.ct-body .field > span, .ct-body .field > label, .ct-body legend { text-align: center; justify-self: center; }
+.ct-body .input, .ct-body input, .ct-body textarea { text-align: center; }
+.ct-body .form-said, .ct-body .money-say, .ct-body .ct-locked, .ct-body .ct-missing, .ct-stagehead { text-align: center; justify-content: center; }
+.ct-body .money-top { justify-content: center; gap: 10px; }
+.ct-clause { justify-items: center; text-align: center; }
+.ct-signer { grid-template-columns: auto auto auto; justify-content: center; text-align: center; }
+.ct-who { justify-items: center; text-align: center; }
+.ct-signlist li, .ct-ver { justify-content: center; text-align: center; }
+.ct-signlist .ct-who, .ct-ver .ct-who { flex: 0 1 auto; }
+.ct-talk { align-items: center; }
+.ct-msg, .ct-msg.nova, .ct-msg.me { justify-self: center; align-self: center; text-align: center; }
+.ct-msgs { justify-items: center; }
+.ct-changes li { justify-content: center; }
+.ct-suggest { justify-content: center; }
+.ct-ask { width: 100%; }
+.ct-state { justify-items: center; text-align: center; }
+.ct-doc .nc-head, .ct-doc .nc-signers h2, .ct-doc .nc-clause h3 { text-align: center; }
+.ct-doc .nc-signer { justify-items: center; text-align: center; }
+.sheet .ct-tpl-list .chip.ct-tpl { justify-content: center; text-align: center; }
+
+/* (the contract's clauses numbered in their centred headings, not hanging off to the left) */
+.ct-doc .nc-clauses { list-style: none; padding: 0; counter-reset: ncc; }
+.ct-doc .nc-clause { counter-increment: ncc; }
+.ct-doc .nc-clause h3::before { content: counter(ncc) ". "; color: var(--hi); }
+/* (sideways, a signer's row gives its words the room: no initials circle) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ct-signer { grid-template-columns: minmax(0, 1fr) auto; }
+  .ct-signer .av { display: none; }
+  .ct-who span { overflow-wrap: anywhere; }
+}
+/* (the clauses' paragraphs centred too: the user, 2 Nov 2026, "yes") */
+.ct-doc, .ct-doc .nc-clause, .ct-doc .nc-clause p, .ct-doc p { text-align: center; }
+
+/* ---- The same flat crystalline cosmo-glass backdrop as the Invoicer's (money.css; the user, 2 Nov 2026: "yes" to it
+   on Contracts too) ---- */
+.app:has(.nt[data-to="contracts"][aria-current="page"]) > .page {
+  /* (drawn for the screen, not a tiled picture: the user, 2 Nov 2026, "change the texture tile to look more like an actual
+     gui backdrop and not a flat picture texture". Large crystal planes cut at angles across the whole screen, each
+     catching the light a little differently, lit from above and darker towards the edges, two nebula glows of the
+     theme's colours, a fine mineral grain. It never repeats and scales to any screen.) */
+  background:
+    radial-gradient(130% 75% at 50% -12%, rgba(var(--hi-rgb), .16), transparent 62%),
+    radial-gradient(85% 60% at 104% 102%, rgba(var(--accent-2-rgb), .32), transparent 70%),
+    radial-gradient(70% 55% at -6% 64%, rgba(var(--lilac-rgb, var(--soft-rgb)), .1), transparent 72%),
+    radial-gradient(150% 110% at 50% 38%, transparent 52%, rgba(0, 0, 0, .5) 100%),
+    linear-gradient(116deg, rgba(255, 255, 255, .045) 0 31%, rgba(255, 255, 255, .09) 31.15%, transparent 31.4%),
+    linear-gradient(64deg, transparent 0 57%, rgba(255, 255, 255, .07) 57.15%, rgba(255, 255, 255, .03) 57.4% 100%),
+    linear-gradient(158deg, transparent 0 47%, rgba(var(--hi-rgb), .08) 47.15%, rgba(0, 0, 0, .2) 47.4% 100%),
+    linear-gradient(22deg, rgba(var(--hi-rgb), .05) 0 19%, rgba(255, 255, 255, .08) 19.15%, transparent 19.4%),
+    linear-gradient(-28deg, transparent 0 74%, rgba(255, 255, 255, .06) 74.15%, rgba(var(--accent-2-rgb), .1) 74.4% 100%),
+    url("tex/tektite.png") 0 0 / 56px 56px,
+    linear-gradient(172deg, rgba(var(--panel-rgb), .9), rgba(var(--deep-rgb), .95) 45%, rgba(var(--void-rgb), .98));
+}
+
+/* ---- Contracts' buttons, the same cut crystal as the Invoicer's (money.css; the user, 2 Nov 2026: "yes"). Every button is a small faceted pane of
+   the same crystal, lit along its top edge, with a seam of light round it; the main one is a lit gem of the theme's
+   gradient, a danger one dark ruby; pressed, it sinks into the glass. ---- */
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .btn:not(.quiet) {
+  border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .34); color: var(--bright); letter-spacing: .01em;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .05) 0 36%, rgba(255, 255, 255, .16) 36.4%, transparent 37.2%),
+    linear-gradient(64deg, transparent 0 63%, rgba(255, 255, 255, .1) 63.4%, rgba(0, 0, 0, .14) 64.2% 100%),
+    linear-gradient(-24deg, rgba(255, 255, 255, .04) 0 22%, rgba(255, 255, 255, .1) 22.4%, transparent 23.2%),
+    linear-gradient(174deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .03) 38%, transparent 52%),
+    radial-gradient(120% 150% at 0% 0%, rgba(var(--hi-rgb), .26), transparent 60%),
+    radial-gradient(110% 150% at 100% 100%, rgba(var(--accent-2-rgb), .42), transparent 66%),
+    linear-gradient(160deg, rgba(var(--panel-2-rgb), .96), rgba(var(--deep-rgb), .97));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 8px 18px -12px rgba(0, 0, 0, .95), 0 0 14px -8px rgba(var(--hi-rgb), .65);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .7), 0 0 10px rgba(var(--hi-rgb), .25);
+}
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .btn.main {
+  border-color: rgba(255, 255, 255, .22); color: #fff;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .05) 0 36%, rgba(255, 255, 255, .16) 36.4%, transparent 37.2%),
+    linear-gradient(64deg, transparent 0 63%, rgba(255, 255, 255, .1) 63.4%, rgba(0, 0, 0, .14) 64.2% 100%),
+    linear-gradient(-24deg, rgba(255, 255, 255, .04) 0 22%, rgba(255, 255, 255, .1) 22.4%, transparent 23.2%),
+    linear-gradient(174deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .06) 40%, transparent 55%),
+    linear-gradient(120deg, var(--hi), color-mix(in oklab, var(--hi) 45%, var(--accent-2)) 55%, color-mix(in oklab, var(--accent-2) 75%, var(--lilac, var(--hi))));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 10px 20px -12px rgba(0, 0, 0, .9), 0 0 20px -6px var(--hi);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .btn.danger {
+  border-color: rgba(var(--bad-rgb), .5); color: color-mix(in oklab, var(--bad) 60%, #fff);
+  background: linear-gradient(118deg, rgba(255, 255, 255, .05) 0 36%, rgba(255, 255, 255, .16) 36.4%, transparent 37.2%),
+    linear-gradient(64deg, transparent 0 63%, rgba(255, 255, 255, .1) 63.4%, rgba(0, 0, 0, .14) 64.2% 100%),
+    linear-gradient(-24deg, rgba(255, 255, 255, .04) 0 22%, rgba(255, 255, 255, .1) 22.4%, transparent 23.2%), linear-gradient(174deg, rgba(255, 255, 255, .14), transparent 50%), radial-gradient(120% 150% at 0% 0%, rgba(var(--bad-rgb), .35), transparent 62%), linear-gradient(160deg, color-mix(in oklab, var(--bad) 22%, #12060c), #0b0408);
+}
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .btn:not(.quiet):active { transform: translateY(1px) scale(.98); box-shadow: inset 0 3px 8px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(var(--hi-rgb), .3); }
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .btn.quiet { text-shadow: 0 1px 1px rgba(0, 0, 0, .7), 0 0 10px rgba(var(--hi-rgb), .35); }
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .btn:disabled { filter: saturate(.5) brightness(.75); }
+
+
+/* (Words' ideas, the same cut crystal as the buttons, smaller: decided with the user's say-so, 2 Nov 2026) */
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .chip.ct-chip {
+  border: 1px solid rgba(var(--hi-rgb), .3); color: var(--bright); text-shadow: 0 1px 1px rgba(0, 0, 0, .7);
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .05) 0 40%, rgba(255, 255, 255, .14) 40.6%, transparent 41.6%),
+    linear-gradient(174deg, rgba(255, 255, 255, .14), transparent 50%),
+    radial-gradient(120% 160% at 100% 100%, rgba(var(--accent-2-rgb), .4), transparent 66%),
+    linear-gradient(160deg, rgba(var(--panel-2-rgb), .95), rgba(var(--deep-rgb), .96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 14px -10px rgba(0, 0, 0, .9), 0 0 12px -8px rgba(var(--hi-rgb), .6);
+}
+.app:has(.nt[data-to="contracts"][aria-current="page"]) .page .chip.ct-chip:active { transform: translateY(1px) scale(.97); box-shadow: inset 0 3px 8px rgba(0, 0, 0, .6); }

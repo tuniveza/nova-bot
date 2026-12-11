@@ -118,6 +118,8 @@ export async function handleBookingForm(request, env, pathname, { chatId, ip }) 
           ok: Boolean(outcome.ok),
           message: outcome.customer || (outcome.ok ? "Booked." : "Sorry, that couldn't be booked."),
           ...(outcome.booked ? { booked: outcome.booked } : {}),
+          // Held, not booked: the card says "Not booked yet… booked once the deposit is paid"
+          ...(booking && booking.status === "hold" ? { payFirst: true } : {}),
           ...(due > 0 ? { pay: { url: payLink(env, booking, "deposit"), label: `Pay the ${money(due)} deposit now` } } : {}),
           ...(outcome.url ? { url: outcome.url } : {}),
           ...(outcome.field ? { field: outcome.field } : {}),

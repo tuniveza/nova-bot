@@ -29,6 +29,7 @@
 import { notifyPhones } from "./push.js";
 import { GoogleError, connectedAccount, google } from "./nova/google.js";
 import { partOn, readSetting, writeSetting } from "./google/common.js";
+import { outreachPaused } from "./outreach-pause.js";
 import { sendFromGmail } from "./google/gmail.js";
 import { cleanEmail, isPersonalMailbox, mayEmail, optoutUrl, outreachEmail, recordOptout } from "./outreach.js";
 import { handleAria } from "./aria.js";
@@ -1093,6 +1094,8 @@ async function setReplied(env, id, detail) {
 export async function sendNext(env, at = Date.now()) {
   const s = await readSettings(env);
   if (s.paused) return "paused";
+  // (Outreach's Pause all: src/outreach-pause.js)
+  if (await outreachPaused(env)) return "paused";
   if (!inHours(s, at)) return "outside hours";
   if (at < (Number(await readSetting(env, NEXT_KEY)) || 0)) return "waiting";
   const plan = await todayPlan(env, s, at);

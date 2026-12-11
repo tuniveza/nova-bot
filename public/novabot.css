@@ -3213,6 +3213,26 @@ html.nv-site-cursor input, html.nv-site-cursor textarea, html.nv-site-cursor [co
 .nv-options section:first-of-type .nv-opt-label { margin: 0 8px 0 0; }
 .nv-options section + section { margin-top: 6px; padding-top: 6px; }
 
+/* ----- 19 Nov 2026: Options with room to breathe (the user: "add padding and margin correctly so
+   it doesn't overlap and or get squeezed too close"). The box is solid, so the chat's words no longer
+   show through it; while it is open the messages, the typing box, its buttons and the scrollbar step
+   aside, so nothing peeks out round its edges; it may rise over the peaks (never over the title);
+   every part gets an even gap ----- */
+.nv-options { background: rgb(21, 13, 31); padding: 14px 16px 16px; }
+#nv-chat-panel:has(#nv-options:not([hidden])) #nv-chat-messages,
+#nv-chat-panel:has(#nv-options:not([hidden])) .nv-composer,
+#nv-chat-panel:has(#nv-options:not([hidden])) .nv-scroll-trail { visibility: hidden; }
+.nv-opt-title { margin: 0 0 8px; }
+.nv-options section + section { margin-top: 10px; padding-top: 10px; }
+.nv-opt-label { margin: 0; }
+.nv-opt-row { margin-top: 7px; gap: 6px; }
+.nv-opt-label + .nv-opt-row { margin-top: 8px; }
+.nv-opt-volume { margin-top: 10px; }
+.nv-opt-chip { min-height: 32px; }
+@media not ((max-height: 560px) and (pointer: coarse) and (orientation: landscape)) {
+  .nv-options { max-height: calc(100% - 168px - env(safe-area-inset-bottom)); }
+}
+
 /* Sane defaults the website can't change: NovaBot's own base font and size (it took the page's
    before), and the volume slider with no browser margin. Spacing everywhere else is set already. */
 #nv-chat { font-family: saira, "Jost", Arial, sans-serif; font-size: 16px; }

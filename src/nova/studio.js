@@ -59,6 +59,11 @@ export const CUSTOMER_CANCEL_REFUNDS = "staff";
 // How long a time is held while the customer pays the deposit at checkout
 // (Stripe's minimum is 30 minutes)
 export const CHECKOUT_HOLD_MINUTES = 30;
+// How long a time is held for a booking made in the chat (NovaBot, the booking card) or by
+// staff, while the customer pays the deposit from the emailed link. It isn't booked until the
+// deposit or the full price is paid (the user, 22 Nov 2026: "a booking can only be confirmed
+// and booked in calendar once a deposit or full payment is paid"). Never past the session's start.
+export const DEPOSIT_HOLD_HOURS = 24;
 // The day-before reminder goes out this many hours before the session
 export const REMINDER_HOURS = 24;
 

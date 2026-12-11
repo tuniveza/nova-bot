@@ -126,9 +126,6 @@ export function monzoLink(monzo, pence, reference) {
   const amount = pence > 0 ? `/${(pence / 100).toFixed(2)}` : "";
   return `https://monzo.me/${me[1]}${amount}${reference ? `?d=${encodeURIComponent(reference)}` : ""}`;
 }
-// Monzo's M (its own mark, one colour: Simple Icons, CC0): small and repeated, a quiet pattern behind
-// the words of the Pay with Monzo button
-const MONZO_MARK = "M4.244 1.174a.443.443 0 00-.271.13l-3.97 3.97-.001.001c3.884 3.882 8.093 8.092 11.748 11.748v-8.57L4.602 1.305a.443.443 0 00-.358-.131zm15.483 0a.443.443 0 00-.329.13L12.25 8.456v8.568L24 5.275c-1.316-1.322-2.647-2.648-3.97-3.97a.443.443 0 00-.301-.131zM0 5.979l.002 10.955c0 .294.118.577.326.785l4.973 4.976c.28.282.76.083.758-.314V12.037zm23.998.003l-6.06 6.061v10.338c-.004.399.48.6.76.314l4.974-4.976c.208-.208.326-.49.326-.785z";
 export const monzoReady = (monzo) => Boolean(String(monzo?.link || "").trim());
 // The link as it reads on paper: "monzo.me/novacane"
 export const monzoShort = (monzo) => String(monzo?.link || "").trim().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
@@ -404,47 +401,10 @@ export function invoiceDocument(invoice, payments, stage, settings, today, optio
   const bank = bankReady(settings?.bank) && !receipt
     ? `<p id="bank"><span class="k">Bank transfer</span>${esc(settings.bank.accountName)}<br>Sort code ${esc(settings.bank.sortCode)}${copy(settings.bank.sortCode.replace(/\D/g, ""), "sort code")}<br>Account ${esc(settings.bank.accountNumber)}${copy(settings.bank.accountNumber.replace(/\s/g, ""), "account number")}${settings.bank.note ? `<br>${esc(settings.bank.note)}` : ""}</p>`
     : "";
-  // Monzo: on the client's page a button (the theme's blend, or its outline under the card button)
+  // Monzo: on the client's page a button in Monzo's colours (a coral gradient, 8 Nov 2026)
   // that opens Monzo with the amount and reference filled in; on paper, the link to type
   const monzoHref = monzoReady(settings?.monzo) && !receipt && !cancelled && s.dueNowPence > 0 ? monzoLink(settings.monzo, s.dueNowPence, invoice.number) : "";
-  const monzoButton = buy && monzoHref ? `<a class="monzo${buy.cardForm ? " second" : ""}" href="${esc(monzoHref)}"${buy.newTab ? ' target="_blank"' : ""} rel="noopener"><span class="nvsky" aria-hidden="true"></span><span class="mzwash" aria-hidden="true"></span><span class="mzgap" aria-hidden="true"></span><span class="mzgrain" aria-hidden="true"></span><span class="mzcorners" aria-hidden="true"></span><span class="mzgapglass" aria-hidden="true"></span><span class="mzshine" aria-hidden="true"></span>Pay ${pounds(s.dueNowPence)} with Monzo</a>` : "";
-  // The pattern: Monzo's M, small, in staggered rows, in a lighter shade of the theme's own colours (on the
-  // outline button, a whisper of its accent on the paper)
-  // (each tile whole inside the button: "space" lays only whole tiles, spread evenly, none cut at an edge,
-  // and each M sits a little in from its tile's edges, clear of the border)
-  // A grain of Monzo's M's over the whole button in drastically different sizes (19 Oct 2026): a couple
-  // big enough to nearly fill the button's height, a few middling, and a scatter of tiny ones down to a
-  // couple of pixels; biggest placed first, each turned its own way (up to 30 degrees), a little lighter or
-  // fainter than the next, clear of the others and whole inside its 84 x 35 tile
-  const M_GRAIN = (() => {
-    let x = 18102026;
-    const rnd = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const sizes = [1.05, 0.78, 0.6, 0.48, 0.4, 0.34, 0.3, 0.26, 0.24, 0.22, 0.2, 0.2, 0.18, 0.18, 0.16, 0.16, 0.14, 0.14, 0.14, 0.12, 0.12, 0.12, 0.11, 0.1, 0.1, 0.1, 0.09, 0.09, 0.08, 0.08, 0.08, 0.08];
-    const out = [];
-    for (const size of sizes)
-      for (let tries = 0; tries < 600; tries++) {
-        const r = size * 13 + 0.5;
-        const [cx, cy] = [r + rnd() * (84 - 2 * r), r + rnd() * (35 - 2 * r)];
-        if (out.every(([ox, oy, or]) => Math.hypot(cx - ox, cy - oy) > r + or + 0.4)) {
-          out.push([cx, cy, r, Math.round((rnd() - 0.5) * 60), (0.55 + rnd() * 0.45).toFixed(2), size]);
-          break;
-        }
-      }
-    return out.map(([gx, gy, , turn, o, size]) => [gx.toFixed(1), gy.toFixed(1), turn, o, size]);
-  })();
-  // (and each its own shade: along the theme's two colours, at different lightnesses, so they're told
-  // apart yet stay quiet; light on the button, deeper on the outline button's paper)
-  const mShades = (light) => [[0, 0.1], [0.66, 0.2], [1, 0.12], [0.33, 0.26], [0, 0.24], [1, 0.02], [0.5, 0.16], [0.85, 0.3]].map(([towards2, lift]) => vivid(mixHex(accent2, accent, towards2), light ? 0.66 + lift : 0.5 - lift));
-  // The button's blend with its darker end lifted a good way towards white (19 Oct 2026), so it runs
-  // lighter across; whichever of the theme's two colours is darker is the one lifted
-  const mzBlend = (() => {
-    const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-    const lift = (h) => mixHex(h, "#FFFFFF", 0.62);
-    return lum(accent) < lum(accent2) ? [lift(accent), accent2] : [accent, lift(accent2)];
-  })();
-  // (the border's speckle: fine fractal noise, dark grains at varying strength)
-  const borderGrain = () => tile(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -.55"/></filter><rect width="64" height="64" filter="url(#g)"/></svg>`);
-  const mTile = (shades, opacity) => tile(`<svg xmlns="http://www.w3.org/2000/svg" width="84" height="35"><g fill-opacity="${opacity}">${M_GRAIN.map(([x, y, turn, o, size], i) => `<path fill="${shades[i % shades.length]}" opacity="${o}" transform="translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-12 -12)" d="${MONZO_MARK}"/>`).join("")}</g></svg>`);
+  const monzoButton = buy && monzoHref ? `<a class="monzo${buy.cardForm ? " second" : ""}" href="${esc(monzoHref)}"${buy.newTab ? ' target="_blank"' : ""} rel="noopener">Pay ${pounds(s.dueNowPence)} with Monzo</a>` : "";
   // (on the client's page the Monzo button is the one way in: this line is for paper and print only)
   const monzo = monzoHref ? `<p class="monzo-line${monzoButton ? " print" : ""}"><span class="k">Monzo</span><a href="${esc(monzoHref)}">${esc(monzoShort(settings.monzo))}</a>${monzoHref.includes("monzo.me/") ? `<br><small>Opens Monzo with ${pounds(s.dueNowPence)} and the reference filled in</small>` : ""}</p>` : "";
   // (on the client's own page: no link to itself; its buttons are the ones under the amount)
@@ -493,6 +453,17 @@ ${t.mono ? "" : `<linearGradient id="nv-mark" x1="0" y1="0" x2="1" y2="1"><stop 
   const hex = (c) => c.replace("#", "");
   const rgb = (c) => [0, 2, 4].map((i) => parseInt(hex(c).slice(i, i + 2), 16) / 255);
   const tile = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  // The stone on the pay buttons (8 Nov 2026), its shading in each button's own colour (the user: "make the darken
+  // shading more similar to the color of the button"): its hollows a deeper shade of the button and its rises a
+  // lighter one, never black, white or grey. base: the middle of the button's tinted gradient (Stripe's blurple or
+  // Monzo's coral with the theme's two colours in it, as the button has them)
+  const stone = (base) => {
+    const parts = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3));
+    const [dr, dg, db] = parts(vivid(base, 0.3, 0.9));
+    const [lr, lg, lb] = parts(vivid(base, 0.86, 0.9));
+    return tile(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><filter id="r" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0938" numOctaves="1" seed="7" stitchTiles="stitch"/><feDiffuseLighting surfaceScale="3" diffuseConstant="1" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting><feColorMatrix in="l" result="hi" values="0 0 0 0 ${lr} 0 0 0 0 ${lg} 0 0 0 0 ${lb} 0.6 0 0 0 -0.444"/><feColorMatrix in="l" result="lo" values="0 0 0 0 ${dr} 0 0 0 0 ${dg} 0 0 0 0 ${db} -0.6 0 0 0 0.444"/><feMerge><feMergeNode in="lo"/><feMergeNode in="hi"/></feMerge></filter><rect width="64" height="64" filter="url(#r)"/></svg>`);
+  };
+  const stoneMid = (hex) => mixHex(mixHex(hex, accent, 0.82), accent2, 0.77);
   const tone = paper.tone ? (dark ? mixHex(paper.tone, "#FFFFFF", 0.55) : paper.tone) : dark ? "#FFFFFF" : t.mono ? "#000000" : accent2;
   const dustTone = dark ? "#FFFFFF" : t.mono ? "#000000" : accent;
   const noise = (id, freq, octaves, c, a, seed) => {
@@ -638,63 +609,42 @@ footer .thanks{width:100%;font-size:12.5px;color:var(--accent)}
 .paynow button:hover{filter:brightness(1.08)}
 .paynow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.paynow form{margin:0}
 .pay .paynow a.monzo{display:inline-block;font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--on-blend);background:var(--blend);border:0;border-radius:6px;padding:12px 22px;text-decoration:none}
-.pay .paynow a.monzo.second{color:var(--accent);background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--accent);padding:12px 20px}
-.pay .paynow a.monzo:hover{filter:brightness(1.08)}.pay .paynow a.monzo.second:hover{background:var(--tint)}
+.pay .paynow a.monzo:hover{filter:brightness(1.08)}
 .paynow~.monzo-line,.monzo-line.print{display:none}.monzo-line small{color:var(--soft);font-size:12px}
 .paynow a.monzo{align-items:center;gap:10px}.pay .paynow a.monzo{display:inline-flex}
-/* Monzo's M (18 Oct 2026): small and repeated across the button, a quiet pattern a shade lighter than it */
-.paynow a.monzo{position:relative;overflow:hidden;isolation:isolate;white-space:nowrap}
-/* Its border: thick and white, solid on the left and fading towards the right, with a soft glow inside,
-   and textured (19 Oct 2026): a fine crosshatch in the theme's colour and a speckle of grain through it */
-.paynow a.monzo::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;background:${borderGrain()},repeating-linear-gradient(45deg,color-mix(in srgb,var(--accent) 45%,transparent) 0 .7px,transparent .7px 2.2px),repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent2) 40%,transparent) 0 .7px,transparent .7px 2.2px),linear-gradient(90deg,currentColor 0%,color-mix(in srgb,currentColor 70%,transparent) 30%,color-mix(in srgb,currentColor 12%,transparent) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
-.paynow a.monzo{box-shadow:inset 10px 0 14px -6px color-mix(in srgb,currentColor 35%,transparent),inset 0 0 10px color-mix(in srgb,currentColor 14%,transparent)}
-.quickpay .paynow a.monzo::after{inset:-2px}
-/* Novacane over it all, merged in: its night sky's nebula glow in the theme's colours (no stars or
-   sparkles), lightening what's under them (screen) so the pattern shows through; still */
-.nvsky{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 45% 90% at 16% 20%,color-mix(in srgb,${to} 45%,transparent),transparent 70%),radial-gradient(ellipse 40% 80% at 86% 85%,color-mix(in srgb,${from} 40%,transparent),transparent 70%);mix-blend-mode:screen;opacity:.75;pointer-events:none}
-.monzo.second .nvsky{mix-blend-mode:multiply;opacity:.35}
-/* Monzo's colours washed over the whole button, lightly (soft light), so Novacane's pinks and purples still
-   lead and coral, amber, mint and blue warm and cool them from left to right */
-.mzwash{position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#FF6E5A 0%,#FFC453 32%,#5BD0B8 66%,#4AA3DF 100%);opacity:.38;mix-blend-mode:soft-light;pointer-events:none}
-/* The grain of tiny M's over the stripes, in the holes cut for them (round: whole tiles, stretched a hair to
-   fit the button exactly, so it fills it edge to edge with no empty rows and no M cut in half) */
-.mzgrain{position:absolute;inset:0;z-index:-1;background:${mTile(mShades(true), 0.4)} 0 0/auto 100% round;pointer-events:none}
-.monzo.second .mzgrain{background-image:${mTile(mShades(false), 0.12)}}
-.monzo.second .mzwash{opacity:.2;mix-blend-mode:multiply}
-/* Monzo's line stripes in the corners: fine slanted lines in its coral, amber, mint and blue, cutting across
-   each corner and fading towards the middle (one way at top left and bottom right, the other at the two others) */
-.mzcorners,.mzcorners::before,.mzcorners::after{position:absolute;inset:0;pointer-events:none}
-.mzcorners{z-index:-1}
-.mzcorners::before,.mzcorners::after{content:"";opacity:.55}
-.mzcorners::before{background:repeating-linear-gradient(45deg,#FF6E5A 0 1.2px,transparent 1.2px 3.5px,#FFC453 3.5px 4.7px,transparent 4.7px 7px,#5BD0B8 7px 8.2px,transparent 8.2px 10.5px,#4AA3DF 10.5px 11.7px,transparent 11.7px 14px);-webkit-mask:radial-gradient(circle at 0 0,#000 0,#000 9px,transparent 30px),radial-gradient(circle at 100% 100%,#000 0,#000 9px,transparent 30px);mask:radial-gradient(circle at 0 0,#000 0,#000 9px,transparent 30px),radial-gradient(circle at 100% 100%,#000 0,#000 9px,transparent 30px)}
-.mzcorners::after{background:repeating-linear-gradient(135deg,#FF6E5A 0 1.2px,transparent 1.2px 3.5px,#FFC453 3.5px 4.7px,transparent 4.7px 7px,#5BD0B8 7px 8.2px,transparent 8.2px 10.5px,#4AA3DF 10.5px 11.7px,transparent 11.7px 14px);-webkit-mask:radial-gradient(circle at 100% 0,#000 0,#000 9px,transparent 30px),radial-gradient(circle at 0 100%,#000 0,#000 9px,transparent 30px);mask:radial-gradient(circle at 100% 0,#000 0,#000 9px,transparent 30px),radial-gradient(circle at 0 100%,#000 0,#000 9px,transparent 30px)}
-.monzo.second .mzcorners{opacity:.6}
-/* What filled the gap between the borders now fills the whole button (18 Oct 2026; no inner border): Monzo's
-   slanted coloured stripes blended in, cut away wherever an M sits so the M's come through them, under a glass
-   sheen (a gloss along the top, a faint reflection below, two glints that drift on hover) */
-.mzgap,.mzgapglass{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
-.mzgap{background:repeating-linear-gradient(135deg,#FF6E5A 0 1.5px,transparent 1.5px 4px,#FFC453 4px 5.5px,transparent 5.5px 8px,#5BD0B8 8px 9.5px,transparent 9.5px 12px,#4AA3DF 12px 13.5px,transparent 13.5px 16px);opacity:.75;mix-blend-mode:overlay;-webkit-mask:linear-gradient(#000 0 0),${mTile(Array(8).fill("#000"), 1)} 0 0/auto 100% round;-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) exclude,${mTile(Array(8).fill("#000"), 1)} 0 0/auto 100% round}
-.mzgapglass{background:linear-gradient(180deg,rgba(255,255,255,.55) 0,rgba(255,255,255,.2) 16%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 78%,rgba(255,255,255,.18) 100%),linear-gradient(105deg,transparent 0 30%,rgba(255,255,255,.4) 36%,transparent 41% 58%,rgba(255,255,255,.28) 61%,transparent 65%);background-size:100% 100%,250% 100%;background-position:0 0,85% 0;background-repeat:no-repeat;transition:background-position 1.6s ease}
-a.monzo:hover .mzgapglass,a.monzo:focus-visible .mzgapglass{background-position:0 0,15% 0}
-.monzo.second .mzgap{opacity:.4;mix-blend-mode:multiply}.monzo.second .mzgapglass{opacity:.6}
-@media (prefers-reduced-motion:reduce){.mzgapglass{transition:none}}
-/* A reflective sheen and shine over the whole button, like light on glass: a gloss across the top, a faint
-   reflection along the bottom, two soft diagonal glints and a fine bright edge; on hover or focus the
-   glints drift slowly across once (still for anyone who asks for less motion) */
-.mzshine{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.12) 22%,rgba(255,255,255,0) 46%,rgba(255,255,255,0) 80%,rgba(255,255,255,.12) 100%),linear-gradient(110deg,transparent 0 28%,rgba(255,255,255,.26) 34%,transparent 40% 56%,rgba(255,255,255,.18) 59%,transparent 63%);background-size:100% 100%,250% 100%;background-position:0 0,85% 0;background-repeat:no-repeat;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.12);transition:background-position 1.6s ease}
-a.monzo:hover .mzshine,a.monzo:focus-visible .mzshine{background-position:0 0,15% 0}
-.monzo.second .mzshine{opacity:.6}
-@media (prefers-reduced-motion:reduce){.mzshine{transition:none}}
-@media (forced-colors:active){.nvsky,.mzshine,.mzcorners,.mzgap,.mzgapglass,.mzwash,.mzgrain{display:none}}
-.paynow a.monzo:not(.second){background:linear-gradient(90deg,${mzBlend[0]},${mzBlend[1]});text-shadow:0 1px 2px color-mix(in srgb,var(--accent) 70%,#000),0 0 8px color-mix(in srgb,var(--accent) 55%,transparent)}
-.monzo.second{background-image:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent 55%)}
-.monzo.second::after{background:${borderGrain()},repeating-linear-gradient(45deg,color-mix(in srgb,var(--paper) 45%,transparent) 0 .7px,transparent .7px 2.2px),linear-gradient(90deg,var(--accent) 0%,color-mix(in srgb,var(--accent2) 60%,transparent) 35%,color-mix(in srgb,var(--accent2) 15%,transparent) 100%)}
-@media (forced-colors:active){.paynow a.monzo::after{display:none}}
-.quickpay{display:flex;flex-direction:column;align-items:flex-end;margin:16px 0 26px;text-align:right}
-.quickpay .paynow{margin:0;justify-content:flex-end}
+.paynow a.monzo{white-space:nowrap}
+/* (centred under the amount, the buttons and the line under them: 8 Nov 2026, the user: "center the pay buttons") */
+.quickpay{display:flex;flex-direction:column;align-items:center;margin:16px 0 26px;text-align:center}
+.quickpay .paynow{margin:0;justify-content:center}
 .quickpay a.monzo,.quickpay .paynow button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;font:inherit;font-size:17px;font-weight:600;letter-spacing:.02em;color:var(--on-blend);background:var(--blend);border:2px solid transparent;border-radius:8px;padding:12px 26px;text-decoration:none;cursor:pointer}
-.quickpay a.monzo.second{color:var(--accent);background:var(--paper);border-color:var(--accent)}
-.quickpay a.monzo:hover,.quickpay .paynow button:hover{filter:brightness(1.08)}.quickpay a.monzo.second:hover{background:var(--tint)}
+.quickpay a.monzo:hover,.quickpay .paynow button:hover{filter:brightness(1.08)}
+/* Cosmo Glass on the pay buttons (8 Nov 2026, the user: "add a slight cosmological texture to it like cosmo glass
+   vibes", then "more mineral texture then cloud", then "make it subtle and rocky"): over each button's own tinted
+   gradient, a faint stone surface (gentle smooth relief like polished stone, lit from the top left; smoothed the
+   same day, the user: "more smooth looking instead of rough textured"; drawn as SVG) in the button's own colour
+   (its shading a deeper and a lighter shade of the button itself: stone() above; laid on in overlay, the user the same day: "color the texture on the buttons with a similar color to the actual
+   backdrop"), so its rises are a lighter shade of the button and its hollows a deeper one, never grey (made subtler again the same day: "make the texture more subtle") and a clean band of light across the top like the gloss on Cosmo glass.
+   Still: nothing moves; no clouds, crystals, stars or specks. (--cg-neb is kept, empty, for the rules that list it) */
+:root{--cg-sheen:linear-gradient(180deg,rgba(255,255,255,.24) 0,rgba(255,255,255,.07) 40%,rgba(255,255,255,0) 54%,rgba(255,255,255,0) 86%,rgba(255,255,255,.08) 100%);--cg-neb:linear-gradient(transparent,transparent)}
+@media (forced-colors:active){:root{--cg-sheen:none;--cg-neb:none}.paynow form button,.quickpay .paynow form button,.paynow a.monzo,.quickpay a.monzo,.quickpay a.monzo.second{--cg-tex:none!important}}
+/* The card button in Stripe's look (8 Nov 2026, the user: "give that button a stripe aesthetic"): Stripe's
+   blurple, white words after a small padlock, a crisp lifted shadow, and a soft rise on hover (still for anyone
+   who asks for less motion); tinted with the theme's own two colours (8 Nov 2026, the user: "taint the button
+   colors with the theme but keep the original color"): 28% at the top, 45% at the bottom (made stronger the same day: "a bit weak"), Stripe's blurple still leading */
+.paynow form button,.quickpay .paynow form button{--cg-tex:${stone(stoneMid("#6E67FF"))} 0 0/64px 64px;display:inline-flex;align-items:center;justify-content:center;gap:9px;color:#fff;background:var(--cg-sheen),var(--cg-tex),var(--cg-neb),linear-gradient(180deg,color-mix(in srgb,#7A73FF 72%,var(--accent)) 0%,color-mix(in srgb,#635BFF 55%,var(--accent2)) 100%);background-blend-mode:normal,overlay,normal,normal;border-color:transparent;text-shadow:0 1px 2px rgba(30,25,90,.5),0 0 1px rgba(30,25,90,.35);box-shadow:0 0 0 1px rgba(50,50,93,.1),0 2px 5px color-mix(in srgb,rgba(50,50,93,.22) 45%,var(--accent)),0 1px 1.5px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.paynow form button::before{content:"";flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:${tile('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1.5 1.5 0 0 1 13.5 8.5v5A1.5 1.5 0 0 1 12 15H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 7zM6 7h4V5a2 2 0 0 0-4 0z"/></svg>')} center/contain no-repeat;mask:${tile('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1.5 1.5 0 0 1 13.5 8.5v5A1.5 1.5 0 0 1 12 15H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 7zM6 7h4V5a2 2 0 0 0-4 0z"/></svg>')} center/contain no-repeat}
+.paynow form button:hover,.quickpay .paynow form button:hover{filter:none;transform:translateY(-1px);background:var(--cg-sheen),var(--cg-tex),var(--cg-neb),linear-gradient(180deg,color-mix(in srgb,#8B85FF 72%,var(--accent)) 0%,color-mix(in srgb,#7A73FF 55%,var(--accent2)) 100%);box-shadow:0 0 0 1px rgba(50,50,93,.1),0 7px 14px color-mix(in srgb,rgba(50,50,93,.22) 45%,var(--accent)),0 3px 6px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.2)}
+.paynow form button:active,.quickpay .paynow form button:active{transform:none;background:var(--cg-sheen),var(--cg-tex),var(--cg-neb),color-mix(in srgb,#5851EA 60%,var(--accent2))}
+@media (prefers-reduced-motion:reduce){.paynow form button{transition:none}.paynow form button:hover,.quickpay .paynow form button:hover{transform:none}}
+@media (forced-colors:active){.paynow form button::before{background:ButtonText}}
+/* The Monzo button in Monzo's colours (8 Nov 2026, the user: "looks like monzo themed instead of the stripy
+   backdrop … perhaps a gradient with a monzo coloring"): its hot coral running into a warm apricot, white words,
+   a soft navy-tinted lift and the same rise on hover as the card button; tinted with the theme's colours like the
+   card button (28% to 45%), Monzo's coral still leading */
+.paynow a.monzo,.quickpay a.monzo,.quickpay a.monzo.second{--cg-tex:${stone(stoneMid("#FF6A4D"))} 0 0/64px 64px;color:#fff;background:var(--cg-sheen),var(--cg-tex),var(--cg-neb),linear-gradient(135deg,color-mix(in srgb,#FF4F40 72%,var(--accent)) 0%,color-mix(in srgb,#FF6A4D 64%,var(--accent)) 55%,color-mix(in srgb,#FF9459 55%,var(--accent2)) 100%);background-blend-mode:normal,overlay,normal,normal;border-color:transparent;text-shadow:0 1px 2px rgba(60,20,20,.45),0 0 1px rgba(60,20,20,.3);box-shadow:0 0 0 1px rgba(20,35,60,.08),0 2px 5px color-mix(in srgb,rgba(20,35,60,.2) 45%,var(--accent)),0 1px 1.5px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.paynow a.monzo:hover,.quickpay a.monzo:hover,.quickpay a.monzo.second:hover{filter:none;transform:translateY(-1px);background:var(--cg-sheen),var(--cg-tex),var(--cg-neb),linear-gradient(135deg,color-mix(in srgb,#FF6255 72%,var(--accent)) 0%,color-mix(in srgb,#FF7B5E 64%,var(--accent)) 55%,color-mix(in srgb,#FFA36A 55%,var(--accent2)) 100%);box-shadow:0 0 0 1px rgba(20,35,60,.08),0 7px 14px color-mix(in srgb,rgba(20,35,60,.2) 45%,var(--accent)),0 3px 6px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.22)}
+.paynow a.monzo:active,.quickpay a.monzo:active{transform:none;background:var(--cg-sheen),var(--cg-tex),var(--cg-neb),color-mix(in srgb,#F2463A 60%,var(--accent))}
+@media (prefers-reduced-motion:reduce){.paynow a.monzo{transition:none}.paynow a.monzo:hover,.quickpay a.monzo:hover{transform:none}}
 .quickpay p{margin:10px 0 0;max-width:420px;font-size:14px;line-height:1.5;color:var(--soft)}.quickpay p a{color:var(--accent)}
 .paynow a.monzo:focus-visible,.paynow button:focus-visible,.copy:focus-visible,.quickpay p a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .copy{margin-left:8px;padding:3px 12px;min-height:30px;font:inherit;font-size:12.5px;color:var(--accent);background:var(--paper);border:1px solid var(--accent);border-radius:999px;cursor:pointer;vertical-align:baseline}.copy:hover{background:var(--tint)}

@@ -9,6 +9,7 @@
 //   moved            new day or time
 //   cancelled        cancelled, and what happens to the money
 //   reminder         the day before
+//   released         a held time let go because the deposit wasn't paid in time (the user, 22 Nov 2026)
 
 import { sendEmail } from "./google.js";
 import { publicUrl } from "./booking.js";
@@ -64,7 +65,11 @@ export function buildEmail(env, kind, b, extra = {}) {
       subject = `${purpose === "deposit" ? "Pay your deposit" : "Pay your balance"}: ${money(amount)} for ${shortDay(b.starts_at)}`;
       intro = [
         `Hi ${first}, here's a secure link to pay the ${purpose} for your session at ${STUDIO.name}: ${money(amount)}.`,
-        ...(purpose === "deposit" ? ["The deposit secures your booking."] : []),
+        ...(purpose === "deposit"
+          ? b.status === "hold"
+            ? [`Your time is held for you, but it isn't booked until the deposit is paid${b.hold_until ? ` (by ${whenInWords(b.hold_until)}, UK time, or the time is let go)` : ""}. Once it's paid, you're booked in and we'll email your confirmation.`]
+            : ["The deposit secures your booking."]
+          : []),
       ];
       button = [`Pay ${money(amount)}`, payLink(env, b, purpose)];
       break;
@@ -88,6 +93,15 @@ export function buildEmail(env, kind, b, extra = {}) {
       after.push(`To book again: ${publicUrl(env)}/book`);
       ics = calendarFile(env, b, "CANCELLED");
       break;
+    case "released":
+      subject = `Not booked: your held time on ${shortDay(b.starts_at)} has been let go`;
+      intro = [
+        `Hi ${first}, we held a session for you at ${STUDIO.name}, but the deposit wasn't paid in time.`,
+        "So it isn't booked, and the time has been let go for others. Nothing was charged.",
+      ];
+      after.push("If you'd still like a session, you can pick a time and pay the deposit on our booking page.");
+      button = ["Book a session", `${publicUrl(env)}/book${b.type_id ? `?session=${b.type_id}` : ""}`];
+      break;
     case "reminder":
       subject = `See you tomorrow: ${shortTime(b.starts_at)} at Novacane`;
       intro = [`Hi ${first}, a reminder that your session at ${STUDIO.name} is tomorrow.`];
@@ -101,7 +115,7 @@ export function buildEmail(env, kind, b, extra = {}) {
   // A test booking's email says so at the top (and in the subject, see sendBookingEmail)
   if (b.test) intro.unshift("TEST: this is a test booking made in Portal → Admin → Test booking. It isn't real and nothing was charged.");
 
-  const policy = kind === "cancelled" || kind === "receipt"
+  const policy = kind === "cancelled" || kind === "receipt" || kind === "released"
     ? ""
     : `Need to move or cancel? Use your booking page. Cancelling with less than ${CANCEL_NOTICE_HOURS} hours' notice loses the deposit.`;
   const contact = `Questions? Reply to this email or WhatsApp ${STUDIO.whatsapp}.`;

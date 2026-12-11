@@ -38,6 +38,7 @@ import { emailRecipients, mailReady, sendEmail } from "./enquiries.js";
 import { sendStudioEmail } from "./google/gmail.js";
 import { campaignFrom } from "./campaigns.js";
 import { funnelByToken, stopFunnelFor } from "./funnel.js";
+import { outreachPaused, PAUSED_WORDS } from "./outreach-pause.js";
 
 export const KINDS = ["business", "client", "reply"];
 export const STATUSES = ["draft", "pending_approval", "approved", "rejected", "sent", "failed"];
@@ -375,6 +376,8 @@ export async function approveOutreach(env, me, { id }) {
   if (row.status === "rejected") return fail(409, "That email was rejected. Edit it to send it for approval again.");
   if (row.status === "failed") return fail(409, "That email didn't send. Edit it (or just save it again) to send it for approval again.");
   if (!outreachReady(env)) return fail(409, NOT_READY);
+  // (it would go straight away: not while Outreach is paused, src/outreach-pause.js)
+  if (await outreachPaused(env)) return fail(409, PAUSED_WORDS);
   const why = await mayEmail(env, row, { selfId: id });
   if (why) return fail(409, why);
   if ((await sentToday(env)) >= MAX_PER_DAY) return fail(429, `${MAX_PER_DAY} one-to-one emails have gone today already. Approve it tomorrow (it keeps).`);

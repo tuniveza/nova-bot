@@ -7,7 +7,7 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bookingSessionKey, clientDetail, listClients, syncClients } from "../src/clients.js";
 import { bookSession } from "../src/nova/book-session.js";
-import { cancelBooking, createBooking, getBooking, moveBooking, updateDetails } from "../src/nova/bookings.js";
+import { cancelBooking, createBooking, getBooking, moveBooking, paymentReceived, updateDetails } from "../src/nova/bookings.js";
 import { getType } from "../src/nova/studio.js";
 import { clearTables, connectGoogle, installFakes, ukDay, ukIso } from "./fakes.js";
 
@@ -24,6 +24,9 @@ afterEach(() => vi.restoreAllMocks());
 async function makeBooking({ day = ukDay(10), time = "14:00", first = "Dana", last = "Hollis", email = "dana@example.com", phone = "07700 900111" } = {}) {
   const out = await bookSession(env, { session_type_id: RAP_2, date: day, time, first_name: first, last_name: last, email, phone }, { ip: "staff", staff: true });
   expect(out.ok).toBe(true);
+  // Held until the deposit's paid; only then is it a booked session
+  const held = await getBooking(env, out.booked.id);
+  await paymentReceived(env, { bookingId: held.id, amountPence: held.deposit_pence, stripeId: `pi_test_${held.id}`, purpose: "deposit" });
   return getBooking(env, out.booked.id);
 }
 const sessions = async () => (await env.DB.prepare("SELECT * FROM client_sessions ORDER BY id").all()).results;
@@ -77,6 +80,8 @@ describe("a Nova booking and its client", () => {
       time: "14:00",
       person: { firstName: "Dana", lastName: "Hollis", email: "dana@example.com", phone: "07700 900111" },
       source: "acuity",
+      // (already booked and paid in Acuity)
+      status: "booked",
       sender: "acuity:1782089433",
       skipCheck: true,
       keepOnClash: true,

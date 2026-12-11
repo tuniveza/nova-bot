@@ -1,0 +1,219 @@
+/* Nova Phone: Outreach (outreach.js). Only what phone.css doesn't already have; the theme's colours only. */
+
+/* the four parts: side by side, or two by two when the phone is too narrow for their names on one line */
+/* (each name with room inside its pill; four across needs about 4 x 100px, so every upright phone gets two by two) */
+.outreach-tabs .seg-a { white-space: nowrap; padding: 0 10px; }
+@media (max-width: 440px) {
+  .outreach-tabs { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+}
+
+/* pills under a row's words, and next to each other on a card (the words of a pill never wrap) */
+.outreach-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.outreach .kicker .pill { text-transform: none; letter-spacing: normal; }
+.outreach-on { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.outreach-none { margin: 0 4px; }
+.outreach-day { margin: 2px 4px -6px; color: var(--soft); font-weight: 700; font-size: 14px; }
+.outreach-sub { margin: 12px 0 6px; color: var(--soft); font-weight: 700; font-size: 14px; }
+.outreach-problem { margin: 0 4px; }
+.outreach-problem[hidden] { display: none; }
+.outreach-link { display: block; margin: 0 0 12px; color: var(--hi); overflow-wrap: anywhere; }
+.outreach-sums { margin-top: 12px; }
+.outreach-sums .sum span, .outreach-glance .sum span { overflow-wrap: anywhere; }
+
+/* at a glance: tiles to tap (each shows its part) */
+.outreach-glance { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.outreach-sum { font: inherit; color: inherit; min-height: 64px; }
+button.outreach-sum:active { filter: brightness(1.15); }
+.outreach-sum small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.outreach-sum[aria-pressed="true"] { border-color: var(--hi); background: rgba(var(--hi-rgb), .18); }
+
+/* a list row's still: the post's first picture */
+.outreach-thumb-s { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: rgba(var(--hi-rgb), .14); }
+.outreach-vid svg.i { width: 20px; height: 20px; }
+
+/* the email as people will get it: as it's written (its own colours), never wider than the phone */
+.outreach-mail { border-radius: 14px; overflow: hidden; }
+.outreach-mail-in { padding: 4px 0; border-radius: 14px; color: #1d1820; background: #f7f5f8; overflow-wrap: anywhere; }
+.outreach-mail-in * { max-width: 100%; }
+.outreach-mail-in img { height: auto; }
+.outreach-mail-in table { width: 100% !important; }
+.outreach-mail-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }
+.outreach-plain { margin: 0; padding: 14px; border-radius: 14px; background: rgba(var(--deep-rgb), .7); border: 1px solid rgba(var(--hi-rgb), .12); }
+.outreach-subject { font-weight: 700; color: var(--bright); }
+
+/* pictures and videos */
+.outreach-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 10px; margin: 10px 0; }
+.outreach-media:empty { display: none; }
+.outreach-media-one { display: grid; gap: 4px; align-content: start; }
+.outreach-thumb { margin: 0; display: grid; gap: 4px; }
+.outreach-thumb img, .outreach-thumb video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: rgba(var(--deep-rgb), .8); }
+.outreach-thumb figcaption { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.outreach-x { min-height: 44px; padding: 0 8px; font-size: 14px; }
+.outreach-add { position: relative; margin-top: 4px; }
+.outreach-adding { margin: 0; }
+.outreach-count { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -8px 4px 0; color: var(--muted); font-size: 13px; }
+.outreach-count:empty { display: none; }
+.field > small[data-rules] { display: grid; gap: 4px; }
+.outreach-file { padding-top: 13px; }
+.outreach-small-btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.outreach-posted { margin-top: 14px; }
+.outreach-find [data-found] .list { margin-top: 8px; }
+
+/* the funnel: how it's going, the warm-up's bars, the scores */
+.outreach-status { display: grid; gap: 6px; }
+.outreach-line { display: flex; gap: 10px; margin: 0; font-size: 14px; }
+.outreach-line::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: rgba(var(--muted-rgb), .6); }
+.outreach-line.on { color: var(--bright); }
+.outreach-line.on::before { background: var(--ok); }
+.outreach-line.off::before { background: transparent; border: 2px solid var(--warn); }
+.outreach-line.bad { color: var(--bad); }
+.outreach-line.bad::before { background: var(--bad); }
+.outreach-line.muted { color: var(--muted); }
+.outreach-bars { display: flex; align-items: stretch; gap: 3px; height: 80px; margin: 16px 0 8px; }
+.outreach-bar { position: relative; flex: 1 1 0; min-width: 0; border-radius: 4px 4px 2px 2px; background: rgba(var(--hi-rgb), .07); }
+.outreach-bar.future { background: none; border: 1px dashed rgba(var(--hi-rgb), .3); }
+.outreach-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--hi), var(--accent)); }
+.outreach-bar.today .outreach-fill { background: linear-gradient(180deg, var(--bright), var(--hi)); }
+.outreach-bar.today { box-shadow: 0 0 0 1px var(--hi); }
+.outreach-cap { position: absolute; left: -1px; right: -1px; bottom: 0; height: 2px; background: var(--warn); }
+.outreach-days, .outreach-tips { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.outreach-days li.today { color: var(--bright); font-weight: 600; }
+.outreach-track { display: block; height: 8px; border-radius: 4px; background: rgba(var(--hi-rgb), .12); overflow: hidden; }
+.outreach-low .meter-top b { color: var(--warn); }
+.outreach-low .bar { background: var(--warn); }
+.outreach-two { align-items: end; }
+
+/* Aria (the social media manager, in the Funnel): the mix's bars with the aim marked, her question, the caption
+   versions and the angle to send */
+.outreach-aim { position: relative; }
+.outreach-aim .bar { height: 100%; }
+.outreach-aim-at { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--warn); }
+.outreach-advice { color: var(--warn); }
+a.outreach-asked { display: grid; gap: 8px; color: inherit; text-decoration: none; }
+a.outreach-asked p { margin: 0; }
+.outreach-caps { margin: 0 0 10px; }
+.outreach-cap-text { margin: 0; }
+.outreach-chosen { box-shadow: inset 0 0 0 1px var(--hi); }
+
+/* Aria first in the Funnel (26 Oct 2026, the user: "the first thing you see in outreach funnel section … looking
+   really nice"): her card (a still orb, never animated), what's connected as pills, the quick ask and starters, the
+   next 7 days, the counts with icons, the mix as one bar. Theme colours only, the same on every engine. */
+.aria-board { display: grid; gap: 14px; }
+.aria-hero {
+  position: relative; display: grid; gap: 12px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(var(--hi-rgb), .2), transparent 60%),
+    linear-gradient(160deg, rgba(var(--panel-2-rgb), .96), rgba(var(--panel-rgb), .96));
+  border-color: rgba(var(--hi-rgb), .3);
+}
+.aria-id { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.aria-id .kicker { margin: 0 0 2px; }
+.aria-sum { margin: 0; color: var(--bright); font: 700 17px/1.35 var(--f-display); }
+.aria-orb {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 32% 28%, var(--bright) 0 6%, var(--hi) 30%, var(--accent) 70%, var(--accent-2) 100%);
+  box-shadow: 0 0 0 3px rgba(var(--hi-rgb), .18), 0 10px 26px -10px var(--accent);
+  color: var(--on-accent); font: 800 24px/1 var(--f-display);
+}
+.aria-orb.small { width: 36px; height: 36px; font-size: 16px; }
+.aria-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.aria-quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.aria-quick .field { margin: 0; min-width: 0; }
+.aria-quick .btn { min-width: 96px; }
+.aria-starters { gap: 6px; }
+.aria-starters .chip { min-height: 40px; padding: 0 13px; font-size: 14px; }
+
+/* her question, and what she says */
+.aria-says { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; margin: 0 0 12px; }
+.aria-bubble {
+  display: grid; gap: 4px; padding: 12px 14px; border-radius: 6px 18px 18px 18px;
+  background: rgba(var(--hi-rgb), .12); border: 1px solid rgba(var(--hi-rgb), .22); color: var(--text); font-size: 15px; line-height: 1.45;
+}
+.aria-bubble b { color: var(--hi); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+a.aria-bubble { color: var(--text); text-decoration: none; }
+.aria-bubble em { font-style: normal; color: var(--hi); font-weight: 700; font-size: 14px; }
+
+/* the next 7 days: seven tiles across, never sliding sideways */
+.aria-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 4px 0 10px; }
+.aria-day {
+  display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 72px; min-width: 0; padding: 6px 0; border-radius: 14px;
+  border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--deep-rgb), .55); color: var(--muted); font: inherit;
+}
+.aria-day > span:first-child { font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.aria-day b { color: var(--bright); font: 700 18px/1 var(--f-display); }
+.aria-day.today { border-color: var(--hi); background: rgba(var(--hi-rgb), .14); }
+.aria-day.has { border-color: rgba(var(--hi-rgb), .4); }
+.aria-day:active { filter: brightness(1.2); }
+.aria-dots { display: flex; gap: 3px; min-height: 7px; }
+.aria-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--hi); }
+.aria-dot.none { background: none; box-shadow: inset 0 0 0 1px rgba(var(--muted-rgb), .45); }
+.aria-dot.more { background: var(--muted); }
+/* each kind of post's colour: value, a story, engagement, selling */
+.aria-k-value { background: var(--hi); }
+.aria-k-story { background: var(--lilac, var(--soft)); }
+.aria-k-engagement { background: var(--gold, var(--warn)); }
+.aria-k-conversion { background: var(--ok); }
+
+/* the counts with an icon each */
+.aria-glance { grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); }
+.aria-sumtile { justify-items: center; align-content: start; gap: 3px; padding: 12px 6px; }
+.aria-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(var(--hi-rgb), .14); color: var(--hi); }
+.aria-ic svg.i { width: 17px; height: 17px; }
+.aria-sumtile small { font-size: 12px; }
+
+/* the mix: one bar, then the key */
+.aria-stack { display: flex; height: 14px; margin: 6px 0 12px; border-radius: 8px; overflow: hidden; background: rgba(var(--hi-rgb), .12); }
+.aria-seg { display: block; height: 100%; }
+.aria-seg.empty { background: none; }
+.aria-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 14px; color: var(--text); }
+.aria-legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.aria-legend b { color: var(--bright); }
+.aria-legend small { color: var(--muted); font-size: 12px; }
+.aria-ok { color: var(--ok); }
+.aria-more { margin-top: -2px; }
+
+/* the email funnel's own heading, under Aria */
+.outreach-head { display: flex; align-items: center; gap: 8px; margin: 10px 4px 0; color: var(--soft); font: 700 16px/1.3 var(--f-display); }
+.outreach-head svg.i { width: 18px; height: 18px; color: var(--hi); }
+
+/* a post or message: its platform's monogram, the hook as a quote, the hashtags as tags */
+.aria-badge {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
+  background: linear-gradient(145deg, rgba(var(--hi-rgb), .28), rgba(var(--hi-rgb), .1)); border: 1px solid rgba(var(--hi-rgb), .35);
+  color: var(--bright); font: 800 15px/1 var(--f-display); letter-spacing: .02em;
+}
+.row-lead .aria-badge { width: 36px; height: 36px; font-size: 13px; }
+.aria-head-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; }
+.aria-head-top .card-title { margin-top: 2px; }
+.aria-kind { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; color: var(--soft); text-transform: none; letter-spacing: normal; }
+.aria-quote { margin: 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--hi); color: var(--bright); font: 600 17px/1.45 var(--f-display); white-space: pre-wrap; }
+.aria-tags-k { margin-top: 12px; }
+.aria-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.aria-tag { padding: 4px 10px; border-radius: 999px; background: rgba(var(--hi-rgb), .12); border: 1px solid rgba(var(--hi-rgb), .22); color: var(--soft); font-size: 14px; white-space: nowrap; }
+
+/* a phone on its side (short and wide) and upright tablets: Aria's card beside the week, the counts beside the mix
+   (Nova Phone goes by its height when sideways, as phone.css does) */
+@media (max-height: 500px) and (min-width: 600px), (min-width: 700px) {
+  .aria-board { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .aria-board > .aria-more { grid-column: 1 / -1; }
+}
+/* (the first emails' tiles: a tile's note on one line, the tiles wide enough for it; Aria's have their own) */
+.outreach-glance:not(.aria-glance) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.outreach-glance:not(.aria-glance) .outreach-sum small { white-space: nowrap; }
+
+/* Pause all / Run all, under the part's tabs (kept in place): running, one slim line and its button; paused, a
+   banner everyone sees, with who paused and when */
+.outreach-pause { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .16); background: rgba(var(--deep-rgb), .6); }
+.outreach-pause p { flex: 1 1 auto; min-width: 0; margin: 0; }
+.outreach-pause .btn { flex: none; width: auto; min-height: 40px; padding: 0 14px; white-space: nowrap; }
+.outreach-pause.paused { padding: 10px 10px 10px 14px; border-color: rgba(var(--bad-rgb), .55); background: rgba(var(--bad-rgb), .14); }
+.outreach-pause.paused b { display: block; color: var(--bright); font-size: 15px; line-height: 1.35; }
+.outreach-pause small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+/* (sideways: one slim line, the button beside it) */
+html[data-form="phone-side"] .outreach-pause.paused { padding: 4px 6px 4px 12px; }
+html[data-form="phone-side"] .outreach-pause.paused b { font-size: 14px; }
+
+/* Approve posts automatically (admins), and a waiting post's line about going out by itself */
+.outreach-auto .switch { min-height: 48px; }
+.outreach-auto-line { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; color: var(--soft); }
+.outreach-auto-line svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }

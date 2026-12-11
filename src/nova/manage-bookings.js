@@ -466,7 +466,8 @@ async function extras(env, b, input) {
 // ===== MONEY =====
 
 async function paymentLink(env, b, input) {
-  if (b.status !== "booked") return { ok: false, message: `#${b.id} is ${b.status}, so there's nothing to pay.` };
+  // (A held one, not paid yet, is exactly the one that needs its deposit link)
+  if (b.status !== "booked" && b.status !== "hold") return { ok: false, message: `#${b.id} is ${b.status}, so there's nothing to pay.` };
   const { depositDue, balanceDue } = moneyState(b);
   const what = input?.what === "deposit" ? "deposit" : "balance";
   const amount = what === "deposit" ? depositDue : balanceDue;

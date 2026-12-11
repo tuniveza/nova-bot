@@ -10,7 +10,9 @@ miss=/run/nova-heal.misses
 # Its memory climbs from ~0.6 GB to its 2.3 GB ceiling (MemoryHigh) in about 1.5 hours; at the ceiling
 # the kernel squeezes it so hard it freezes. So: a quick fresh start (~20 s) before it gets there.
 mem=$(( $(systemctl show nova -p MemoryCurrent --value 2>/dev/null | grep -E '^[0-9]+$' || echo 0) / 1048576 ))
-if [ "$mem" -ge "${NOVA_HEAL_MB:-2600}" ]; then
+# (20 Oct 2026: on Miniflare directly it starts near 0.4 GB, climbs more slowly and restarts in about a second
+# with Caddy waiting for it, so the line is lower: well before the kernel starts squeezing it at MemoryHigh)
+if [ "$mem" -ge "${NOVA_HEAL_MB:-1600}" ]; then
   echo "Nova Bot is using ${mem} MB, near its ceiling: a fresh start"; rm -f "$miss"; systemctl restart nova; exit 0
 fi
 if python3 -c 'import urllib.request,urllib.error,sys
@@ -20,8 +22,11 @@ except Exception: sys.exit(1)'; then
   rm -f "$miss"; exit 0
 fi
 n=$(( $(cat "$miss" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$miss"
-since=$(systemctl show nova -p ActiveEnterTimestampMonotonic --value); now=$(cut -d' ' -f1 /proc/uptime)
-up=$(( ${now%.*} - since / 1000000 ))
+# How long it's been up: from systemd's start time, in seconds since 1970. (Until 20 Oct 2026 this compared
+# systemd's monotonic clock with /proc/uptime, two different clocks: "up" came out about -13.6 million seconds,
+# so the restart below never happened and a frozen Nova Bot stayed frozen.)
+since=$(date -d "$(systemctl show nova -p ActiveEnterTimestamp --value)" +%s 2>/dev/null || echo 0)
+up=$(( $(date +%s) - since ))
 echo "Nova Bot didn't answer ($n in a row, up ${up}s)"
 if [ "$n" -ge 3 ] && [ "$up" -ge 180 ]; then
   echo "Restarting Nova Bot"; rm -f "$miss"; systemctl restart nova

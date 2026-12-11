@@ -345,7 +345,7 @@ ${laptop}
 <form method="post" action="/status/test-chat"><button type="submit">Test the chat now</button></form>
 <section class="help" aria-labelledby="sos"><h2 id="sos">If something's red, do this</h2><ol>
 <li><b>Wait one minute and look again.</b> This page checks itself every minute; many things fix themselves.</li>
-<li><b>Restart Nova</b> — admins: Portal → Admin → <a href="/portal/?view=computer">Computer</a> → <b>Restart Nova Bot</b>. Or in a terminal on the studio PC: <code>ssh root@185.185.126.195 systemctl restart nova</code></li>
+<li><b>Restart Nova</b> — admins: Portal → Admin → <a href="/portal/?view=desk">Computer</a> → <b>Restart Nova Bot</b>. Or in a terminal on the studio PC: <code>ssh root@185.185.126.195 systemctl restart nova</code></li>
 <li><b>Nova Agent off?</b> On the server it starts again by itself; to restart it: <code>ssh root@185.185.126.195 systemctl restart nova-agent</code></li>
 <li><b>Emails red?</b> Restart the mail sender: <code>ssh root@185.185.126.195 systemctl restart postfix nova-mail</code> — Gmail sends meanwhile if it's connected.</li>
 <li><b>Server red (disk or memory)?</b> Computer shows how full it is; old backups live in <code>/srv/nova/backups</code> on the server (14 days are kept, plus copies in Google Drive → Nova Agent → Backups).</li>

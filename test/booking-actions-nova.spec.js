@@ -143,7 +143,7 @@ describe("proposing (the AI's only power)", () => {
 		const b = await makeBooking({ paid: 10000 });
 		const blockId = fakes.google.add(ukEvent(ukDay(25), "10:00", "12:00", { summary: "Maintenance" }));
 		const start = `${ukDay(23)}T11:00`;
-		expect((await propose("create", { typeId: VOICE_1H, start, firstName: "Kai", lastName: "Moss", email: "Kai@Example.com" })).summary).toMatch(/^Book Kai Moss \(kai@example\.com\) for Voiceover Recording with Engineer - 1 hour on .+ 11:00–12:00 \(the client is emailed, with a link to pay the deposit\)$/);
+		expect((await propose("create", { typeId: VOICE_1H, start, firstName: "Kai", lastName: "Moss", email: "Kai@Example.com" })).summary).toMatch(/^Hold Kai Moss \(kai@example\.com\) for Voiceover Recording with Engineer - 1 hour on .+ 11:00–12:00: HELD, NOT BOOKED until the deposit is paid \(the client is emailed, with a link to pay the deposit\)$/);
 		expect((await propose("cancel", { bookingId: b.id, notifyClient: false })).summary).toMatch(/^Cancel Dana Hollis's .+: £100 refunded to their card \(the studio's policy\) \(no email to the client\)$/);
 		expect((await propose("update", { bookingId: b.id, phone: "07700 900999" })).summary).toMatch(/: phone "07700 900111" → "07700 900999"$/);
 		expect((await propose("extras", { bookingId: b.id, type: String(VOICE_1H), paid: true })).summary).toMatch(/session ".+" → "Voiceover Recording with Engineer - 1 hour", mark it paid in full/);
@@ -214,7 +214,8 @@ describe("Portal approvals", () => {
 		const made = await approve((await propose("create", { typeId: VOICE_1H, start: `${ukDay(23)}T11:00`, firstName: "Ola", lastName: "Ade", email: "ola@example.com", notifyClient: false })).id);
 		expect(made.status).toBe("executed");
 		const ola = await getBooking(env, made.result.bookingId);
-		expect(ola).toMatchObject({ status: "booked", source: "staff", type_id: VOICE_1H, email: "ola@example.com", starts_at: utc(`${ukDay(23)}T11:00`) });
+		// Held, not booked (nothing's paid), and held until staff decide
+		expect(ola).toMatchObject({ status: "hold", hold_until: null, source: "staff", type_id: VOICE_1H, email: "ola@example.com", starts_at: utc(`${ukDay(23)}T11:00`) });
 		expect(fakes.google.emails).toHaveLength(0);
 
 		// update
@@ -259,7 +260,8 @@ describe("Portal approvals", () => {
 		expect(done.status).toBe("failed");
 		expect(done.error).toMatch(/isn't free/);
 		expect((await getBooking(env, b.id)).starts_at).toBe(b.starts_at);
-		expect(other.status).toBe("booked");
+		// (held: not paid, so not booked)
+		expect(other.status).toBe("hold");
 	});
 
 	it("edit keeps it pending with a new summary; approve can carry the edited details", async () => {

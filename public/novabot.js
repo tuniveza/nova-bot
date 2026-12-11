@@ -2172,7 +2172,7 @@
       const tick = el("div", "nv-card-tick");
       tick.setAttribute("aria-hidden", "true");
       tick.innerHTML = '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>';
-      done.append(tick, el("div", "nv-card-done-title", payFirst ? "All set: just pay the deposit" : "You're booked in!"), el("div", "nv-card-done-when", `${sessionName()}\n${when}`), el("div", "nv-card-done-note", data.message));
+      done.append(tick, el("div", "nv-card-done-title", payFirst ? "Held: pay the deposit to book" : "You're booked in!"), el("div", "nv-card-done-when", `${sessionName()}\n${when}`), el("div", "nv-card-done-note", data.message));
       if (data.pay && data.pay.url) {
         const pay = el("a", "nv-card-pay", data.pay.label || "Pay the deposit now");
         pay.href = data.pay.url;
@@ -2196,7 +2196,7 @@
         ? `I chose a time with the booking card: ${sessionName()}, ${when}, for ${details.first_name} ${details.last_name} (${details.email}, ${details.phone}).`
         : `I booked with the booking card: ${sessionName()}, ${when}, for ${details.first_name} ${details.last_name} (${details.email}, ${details.phone}).`;
       const answer = payFirst
-        ? `Not booked yet: ${sessionName()} on ${when} is free, and it's booked once the deposit is paid here: ${data.pay.url}`
+        ? `Not booked yet: ${sessionName()} on ${when} is held for you, and it's booked once the deposit is paid here: ${data.pay.url}`
         : `Booked: ${sessionName()} on ${when}. ${data.message}${data.pay && data.pay.url ? ` Pay the deposit here: ${data.pay.url}` : ""}`;
       history.push({ role: "user", content: said }, { role: "assistant", content: answer });
       saveChat();

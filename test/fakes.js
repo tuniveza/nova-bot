@@ -14,6 +14,8 @@ export const BASE = "https://novacane-worker.test";
 export function makeGoogle() {
   const g = {
     events: new Map(), // id -> event
+    where: new Map(), // id -> "held" (in the held calendar, bookings not paid) | "main"
+    heldCalendar: "held-calendar@group.calendar.google.com", // the held calendar (Nova makes it the first time)
     emails: [], // { raw, to, subject, text, html, attachments }
     calls: [], // "METHOD path"
     failCalendar: false,
@@ -37,32 +39,53 @@ export function makeGoogle() {
       if (g.failCalendar) return Response.json({ error: { message: "Backend Error" } }, { status: 503 });
       if (u.pathname === "/calendar/v3/freeBusy") {
         const body = JSON.parse(init.body);
-        const busy = overlapping(g, Date.parse(body.timeMin), Date.parse(body.timeMax)).filter((e) => e.transparency !== "transparent").map((e) => ({ start: e.start.dateTime, end: e.end.dateTime }));
+        const busy = overlapping(g, Date.parse(body.timeMin), Date.parse(body.timeMax)).filter((e) => e.transparency !== "transparent" && g.where.get(e.id) !== "held").map((e) => ({ start: e.start.dateTime, end: e.end.dateTime }));
         return Response.json({ calendars: { primary: { busy } } });
+      }
+      // The held calendar (bookings not paid yet): made, looked up, coloured
+      if (u.pathname === "/calendar/v3/calendars" && method === "POST") {
+        g.heldCalendar = "held-calendar@group.calendar.google.com";
+        return Response.json({ id: g.heldCalendar, ...JSON.parse(init.body) });
+      }
+      const calOnly = u.pathname.match(/^\/calendar\/v3\/calendars\/([^/]+)$/);
+      if (calOnly && method === "GET") {
+        return decodeURIComponent(calOnly[1]) === g.heldCalendar ? Response.json({ id: g.heldCalendar }) : Response.json({ error: { message: "Not Found" } }, { status: 404 });
+      }
+      if (u.pathname.startsWith("/calendar/v3/users/me/calendarList/")) return Response.json({});
+      const mv = u.pathname.match(/^\/calendar\/v3\/calendars\/([^/]+)\/events\/([^/]+)\/move$/);
+      if (mv && method === "POST") {
+        const id = decodeURIComponent(mv[2]);
+        const from = decodeURIComponent(mv[1]) === g.heldCalendar ? "held" : "main";
+        if (!g.events.has(id) || (g.where.get(id) || "main") !== from) return Response.json({ error: { message: "Not Found" } }, { status: 404 });
+        g.where.set(id, u.searchParams.get("destination") === g.heldCalendar ? "held" : "main");
+        return Response.json(g.events.get(id));
       }
       const m = u.pathname.match(/^\/calendar\/v3\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/);
       if (m) {
         const id = m[2] ? decodeURIComponent(m[2]) : null;
+        const cal = decodeURIComponent(m[1]) === g.heldCalendar ? "held" : "main";
+        const here = (eid) => g.events.has(eid) && (g.where.get(eid) || "main") === cal;
         if (!id && method === "GET") {
-          const items = overlapping(g, Date.parse(u.searchParams.get("timeMin")), Date.parse(u.searchParams.get("timeMax"))).sort((a, b) => spanOf(a)[0] - spanOf(b)[0]);
+          const items = overlapping(g, Date.parse(u.searchParams.get("timeMin")), Date.parse(u.searchParams.get("timeMax"))).filter((e) => (g.where.get(e.id) || "main") === cal).sort((a, b) => spanOf(a)[0] - spanOf(b)[0]);
           return Response.json({ items });
         }
         if (!id && method === "POST") {
           const newId = g.add(JSON.parse(init.body));
+          g.where.set(newId, cal);
           return Response.json(g.events.get(newId));
         }
         if (id && method === "GET") {
-          if (!g.events.has(id)) return Response.json({ error: { message: "Not Found" } }, { status: 404 });
+          if (!here(id)) return Response.json({ error: { message: "Not Found" } }, { status: 404 });
           return Response.json(g.events.get(id));
         }
         if (id && method === "PATCH") {
-          if (!g.events.has(id)) return Response.json({ error: { message: "Not Found" } }, { status: 404 });
+          if (!here(id)) return Response.json({ error: { message: "Not Found" } }, { status: 404 });
           const patch = JSON.parse(init.body);
           g.events.set(id, { ...g.events.get(id), ...patch });
           return Response.json(g.events.get(id));
         }
         if (id && method === "DELETE") {
-          if (!g.events.has(id)) return Response.json({ error: { message: "Resource has been deleted" } }, { status: 410 });
+          if (!here(id)) return Response.json({ error: { message: "Resource has been deleted" } }, { status: 410 });
           g.events.delete(id);
           return new Response(null, { status: 204 });
         }

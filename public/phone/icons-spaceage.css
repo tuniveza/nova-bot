@@ -1,0 +1,29 @@
+/* Nova tiles' Space age icons: their own colours (cosmo-glass.js loads this with icons-spaceage.js) */
+/* Spaceage: 1960s atomic-age cartoon print. Cream bodies with a dark ink outline, a saturated second tone,
+   a misregistered ink print-shadow, a halftone boomerang palette behind, gold Googie starbursts.
+   All colours follow the tile through --tint / --gold / --accent-3. */
+.pico .spaceage-pal { fill: color-mix(in oklch, var(--tint) 34%, var(--accent-3) 66%); opacity: .9; }
+.pico .spaceage-dot { fill: color-mix(in oklch, var(--tint) 70%, #fff 30%); opacity: .38; }
+.pico .spaceage-body { fill: color-mix(in oklch, var(--gold) 50%, color-mix(in oklch, var(--tint) 22%, #fff 78%)); stroke: color-mix(in oklch, var(--tint) 22%, #0a0614 78%); stroke-width: 1.5; stroke-linejoin: round; }
+.pico .spaceage-tone { fill: color-mix(in oklch, var(--tint) 88%, var(--hi) 12%); stroke: color-mix(in oklch, var(--tint) 22%, #0a0614 78%); stroke-width: 1.5; stroke-linejoin: round; }
+.pico .spaceage-tonef { fill: color-mix(in oklch, var(--tint) 80%, var(--hi) 20%); }
+.pico .spaceage-ink { fill: color-mix(in oklch, var(--tint) 22%, #0a0614 78%); }
+.pico .spaceage-shd { fill: color-mix(in oklch, var(--tint) 18%, #0a0614 82%); }
+.pico .spaceage-line { fill: none; stroke: color-mix(in oklch, var(--tint) 22%, #0a0614 78%); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pico .spaceage-thin { fill: none; stroke: color-mix(in oklch, var(--tint) 22%, #0a0614 78%); stroke-width: 1.1; stroke-linecap: round; opacity: .7; }
+.pico .spaceage-orbit { fill: none; stroke: color-mix(in oklch, var(--gold) 50%, color-mix(in oklch, var(--tint) 22%, #fff 78%)); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pico .spaceage-orbitb { fill: none; stroke: color-mix(in oklch, var(--gold) 40%, color-mix(in oklch, var(--tint) 40%, #fff 60%)); stroke-width: 1.2; stroke-linecap: round; opacity: .55; }
+.pico .spaceage-star { fill: color-mix(in oklch, var(--gold) 78%, #fff 22%); }
+.pico .spaceage-flame { fill: color-mix(in oklch, var(--gold) 70%, var(--hi) 30%); stroke: color-mix(in oklch, var(--tint) 22%, #0a0614 78%); stroke-width: 1.2; stroke-linejoin: round; }
+
+/* Space age's own backdrop (the user, 27 Oct 2026: "can you make a more fitting backdrop for space age as well"): a
+   1960s poster print in the tile's own colour: a flat print tone, a halftone dot fade rising from the lower right, a
+   thin cream print border; the finish's texture still over it */
+html[data-icons="spaceage"] .nt > .pico:not(.nova-pico):not([data-p="visualizer"]) {
+  background:
+    var(--cg-tex, none),
+    linear-gradient(135deg, color-mix(in oklch, var(--tint) 72%, #2a1530) 0 42%, transparent 78%),
+    radial-gradient(circle, color-mix(in oklch, var(--tint) 45%, #0a0614) 0 1.1px, transparent 1.6px) 0 0 / 5px 5px,
+    linear-gradient(180deg, color-mix(in oklch, var(--tint) 72%, #2a1530), color-mix(in oklch, var(--tint) 58%, #140a1c));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #fff4d6 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .26);
+}

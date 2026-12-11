@@ -371,25 +371,92 @@ export async function getEvent(env, id) {
   }
 }
 
+// ===== THE HELD CALENDAR =====
+// Bookings that aren't paid yet (status "hold") live in a calendar of their own, "Novacane · HELD
+// (not paid)", beside the studio's: a separate section in Google Calendar, in red, that can be
+// ticked off, and that never blocks the studio's schedule (the user, 22 Nov 2026: "still separate
+// please so it doesn't block the schedule out"). Once the deposit or full price is paid, the event
+// moves into the studio's calendar. Nova keeps the held time from being booked by anyone else
+// itself (booking.js reads the bookings table). Made the first time it's needed, in whichever
+// account the Calendar uses; its id is kept in settings (held_calendar_<account>).
+
+export const HELD_CALENDAR_NAME = "Novacane · HELD (not paid)";
+const heldIds = {};
+
+const accountOf = async (env, as) => (as === "main" || as === "calendar" ? as : (await calendarOwn(env)) ? "calendar" : "main");
+
+export async function heldCalendarId(env, { as } = {}) {
+  const account = await accountOf(env, as);
+  if (heldIds[account]) return heldIds[account];
+  const key = `held_calendar_${account}`;
+  let id = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first("value").catch(() => null);
+  if (id) {
+    // Still there? (Someone may have deleted it in Google Calendar: then a new one is made)
+    try {
+      await google(env, "GET", `${CALENDAR}/calendars/${encodeURIComponent(id)}`, undefined, { as: account });
+    } catch (err) {
+      if (err.status !== 404 && err.status !== 410) throw err;
+      id = null;
+    }
+  }
+  if (!id) {
+    const made = await google(
+      env,
+      "POST",
+      `${CALENDAR}/calendars`,
+      {
+        summary: HELD_CALENDAR_NAME,
+        description: "Studio bookings that are NOT PAID yet, so NOT BOOKED. Each moves into the studio's calendar once its deposit or full price is paid. Made by Nova; change bookings in Portal, not here.",
+        timeZone: TIME_ZONE,
+      },
+      { as: account }
+    );
+    id = made.id;
+    // Red in the calendar list, so it stands apart from the studio's own
+    await google(env, "PATCH", `${CALENDAR}/users/me/calendarList/${encodeURIComponent(id)}?colorRgbFormat=true`, { backgroundColor: "#d50000", foregroundColor: "#ffffff", selected: true }, { as: account }).catch((err) =>
+      console.log("Couldn't colour the held calendar:", err?.message)
+    );
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(key, id).run();
+  }
+  heldIds[account] = id;
+  return id;
+}
+
+// The address of an event in the studio's calendar, or (held) in the held calendar
+async function eventsUrl(env, { held = false, as } = {}, path = "") {
+  const id = held ? await heldCalendarId(env, { as }) : calendarId(env);
+  return `${CALENDAR}/calendars/${encodeURIComponent(id)}/events${path}`;
+}
+
 // `as`: which account's calendar ("main" or "calendar"; otherwise the one Calendar uses now)
-export async function insertEvent(env, event, { as } = {}) {
+// `held`: in the held calendar (bookings not paid yet)
+export async function insertEvent(env, event, { as, held = false } = {}) {
   if (offline(env)) return { id: "sandbox-" + crypto.randomUUID().slice(0, 8), htmlLink: "" };
-  return google(env, "POST", cal(env, "/events"), event, { as });
+  return google(env, "POST", await eventsUrl(env, { held, as }), event, { as });
 }
 
-export async function patchEvent(env, id, changes) {
+export async function patchEvent(env, id, changes, { held = false } = {}) {
   if (offline(env) || !id) return {};
-  return google(env, "PATCH", cal(env, `/events/${encodeURIComponent(id)}`), changes);
+  return google(env, "PATCH", await eventsUrl(env, { held }, `/${encodeURIComponent(id)}`), changes);
 }
 
-export async function deleteEvent(env, id, { as } = {}) {
+export async function deleteEvent(env, id, { as, held = false } = {}) {
   if (offline(env) || !id) return;
   try {
-    await google(env, "DELETE", cal(env, `/events/${encodeURIComponent(id)}`), undefined, { as });
+    await google(env, "DELETE", await eventsUrl(env, { held, as }, `/${encodeURIComponent(id)}`), undefined, { as });
   } catch (err) {
     // Already gone (deleted by hand in Google Calendar): that's fine
     if (err.status !== 404 && err.status !== 410) throw err;
   }
+}
+
+// Move an event between the held calendar and the studio's (it keeps its id and link)
+export async function moveEvent(env, id, { toHeld }) {
+  if (offline(env) || !id) return {};
+  const destination = toHeld ? await heldCalendarId(env) : calendarId(env);
+  // (Google wants a real calendar id here, not "primary": the account's address is its own calendar)
+  const resolved = destination === "primary" ? (await calendarAccount(env)) || destination : destination;
+  return google(env, "POST", await eventsUrl(env, { held: !toHeld }, `/${encodeURIComponent(id)}/move?destination=${encodeURIComponent(resolved)}`));
 }
 
 // ===== GMAIL =====

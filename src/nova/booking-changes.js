@@ -27,7 +27,6 @@ import {
   bookAndAskForDeposit,
   cancelBooking,
   changeExtras,
-  createBooking,
   describe,
   fullName,
   getBooking,
@@ -98,7 +97,8 @@ async function liveBooking(env, raw) {
   if (!b) return { problem: `There's no booking #${id}.` };
   if (b.test) return { problem: `Booking #${id} is a TEST booking: an admin removes it in Portal → Admin → Test booking.` };
   if (b.status === "cancelled") return { problem: `Booking #${id} is already cancelled.` };
-  if (b.status !== "booked") return { problem: `Booking #${id} is ${b.status}, so it can't be changed.` };
+  // (A held one, not paid yet, can be changed, moved, cancelled or marked paid too)
+  if (b.status !== "booked" && b.status !== "hold") return { problem: `Booking #${id} is ${b.status}, so it can't be changed.` };
   return { b };
 }
 
@@ -147,7 +147,7 @@ export async function checkBookingChange(env, kind, raw) {
     if (text(input.phone, 40)) payload.phone = text(input.phone, 40);
     if (text(input.notes, 2000)) payload.notes = text(input.notes, 2000);
     const end = new Date(Date.parse(start.iso) + type.duration * 60000);
-    return { payload, summary: `Book ${firstName} ${lastName} (${email}) for ${type.name} on ${span(start.iso, end)} (${emailNote(notifyClient)}${notifyClient ? ", with a link to pay the deposit" : ""})` };
+    return { payload, summary: `Hold ${firstName} ${lastName} (${email}) for ${type.name} on ${span(start.iso, end)}: HELD, NOT BOOKED until the deposit is paid (${emailNote(notifyClient)}${notifyClient ? ", with a link to pay the deposit" : ""})` };
   }
 
   if (kind === "reschedule") {
@@ -281,7 +281,8 @@ export async function makeBookingChange(env, kind, p) {
     if (!type) return { ok: false, error: `There's no session type ${p.typeId} any more.` };
     const { date, time } = msToUk(Date.parse(p.start));
     const args = { type, date, time, source: "staff", notes: p.notes || "", person: { firstName: p.firstName, lastName: p.lastName, email: p.email, phone: p.phone || null } };
-    const made = p.notifyClient === false ? await createBooking(env, { ...args, status: "booked" }) : await bookAndAskForDeposit(env, args);
+    // HELD until it's paid (never booked straight away); the client gets the deposit link unless staff said not to
+    const made = await bookAndAskForDeposit(env, args, { notify: p.notifyClient !== false });
     if (made.problem) return { ok: false, error: made.problem };
     return { ok: true, result: { bookingId: made.booking.id } };
   }

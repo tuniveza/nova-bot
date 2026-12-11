@@ -104,11 +104,13 @@ export async function handleClubTerminal(request, env, pathname) {
       // From the start of today (UK) to the end of the last day asked for; test bookings left out
       const from = new Date(ukToMs(ukDay(0))).toISOString();
       const until = new Date(ukToMs(ukDay(days))).toISOString();
-      const list = await bookingsBetween(env, from, until, ["booked"], { tests: false });
+      // (held ones too, not paid yet: the studio can take their deposit here, which books them)
+      const list = await bookingsBetween(env, from, until, ["booked", "hold"], { tests: false });
       const sessions = list.map((b) => {
         const { net } = moneyState(b);
         const paidPence = Math.max(net, 0);
-        return { id: b.id, name: fullName(b), type: b.session, start: b.starts_at, end: b.ends_at, pricePence: b.price_pence, paidPence, duePence: Math.max(b.price_pence - paidPence, 0) };
+        const held = b.status === "hold";
+        return { id: b.id, name: fullName(b), type: `${held ? "HELD · NOT PAID · " : ""}${b.session}`, held, start: b.starts_at, end: b.ends_at, pricePence: b.price_pence, paidPence, duePence: Math.max(b.price_pence - paidPence, 0) };
       });
       return reply({ sessions });
     }
@@ -124,7 +126,7 @@ export async function handleClubTerminal(request, env, pathname) {
       if (asked != null && asked !== "") {
         if (!trusted(request, env)) return reply({ error: "Linking a payment to a session is only for the studio's phones (CLUB_TERMINAL_KEY)." }, 401);
         const b = /^\d{1,12}$/.test(String(asked)) ? await getBooking(env, Number(asked)) : null;
-        if (!b || b.status !== "booked" || b.test) return reply({ error: "That booking isn't there (or it's been cancelled)." }, 404);
+        if (!b || (b.status !== "booked" && b.status !== "hold") || b.test) return reply({ error: "That booking isn't there (or it's been cancelled)." }, 404);
         booking = b;
         note = [b.session, fullName(b), ukWhen(b.starts_at)].filter(Boolean).join(", ").slice(0, 120);
       }

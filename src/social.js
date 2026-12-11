@@ -35,6 +35,17 @@
 // shares, clicks), followers, and new comments on them. A reply to a comment is a draft until an
 // admin approves it. Dealt-with comments are deleted after 90 days.
 //
+// Approving automatically (the owner, 5 Nov 2026: "no one wants to be approving in Outreach on Nova Phone,
+// but we should have the option to decline and approve there"): with settings.social_auto_approve on (the
+// default; "0" is off), the minute's cron approves each post waiting for approval once its post_at is less
+// than social_auto_approve_lead_min (default 60) minutes away, or straight away when it has no post_at. It's
+// the same guarded UPDATE and hash as an admin's Approve, with decided_by 'auto' and the history saying
+// "Approved automatically". Until then (and while it's scheduled) an admin can still Approve or Reject it.
+// Never approved automatically: a post that was ever rejected (it waits for a person's Approve), a post
+// that can't go out as it is (notPostable), comment replies (always a person), or anything while Outreach
+// is paused (src/outreach-pause.js: then nothing is posted at all until Run all). Only an admin in a
+// browser can switch it on or off.
+//
 // Logs say ids and counts only, never anyone's words, names or a key. Times are UTC; Portal shows
 // UK time.
 
@@ -45,6 +56,8 @@ import { notifyPhones } from "./push.js";
 import { publicUrl } from "./nova/booking.js";
 import { readTime } from "./uk-time.js";
 import { askPC } from "./agent-relay.js";
+import { readSetting, writeSetting } from "./google/common.js";
+import { outreachPaused, pauseState, setPaused, PAUSED_WORDS } from "./outreach-pause.js";
 
 export const PLATFORMS = ["facebook", "instagram", "youtube"];
 const PLATFORM_NAMES = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube" };
@@ -75,6 +88,10 @@ const STUCK_APPROVED_MS = 2 * 60 * 1000;
 const RESULTS_DAYS = 30;
 const KEEP_COMMENTS_DAYS = 90;
 const HOURLY_KEY = "social_hourly_at";
+const AUTO_KEY = "social_auto_approve";
+const AUTO_LEAD_KEY = "social_auto_approve_lead_min";
+const AUTO_LEAD_MIN = 60;
+const AUTO_BY = "auto";
 const SECRET_KEY = "social_media_secret";
 export const ADS_URL = "https://adsmanager.facebook.com/";
 
@@ -304,7 +321,16 @@ export async function handleSocialMedia(request, env, pathname) {
 
 // ===== READING =====
 
-const SELECT = "SELECT p.*, s.display_name AS decided_by_name FROM social_posts p LEFT JOIN staff s ON s.id = p.decided_by";
+const SELECT = `SELECT p.*, s.display_name AS decided_by_name,
+  EXISTS (SELECT 1 FROM social_post_log r WHERE r.post_id = p.id AND r.event = 'rejected') AS was_rejected
+  FROM social_posts p LEFT JOIN staff s ON s.id = p.decided_by`;
+
+// Approving automatically: { on, leadMin } (on unless it's been switched off)
+export async function autoApprove(env) {
+  const [on, lead] = await Promise.all([readSetting(env, AUTO_KEY), readSetting(env, AUTO_LEAD_KEY)]);
+  const n = Number(lead);
+  return { on: on !== "0", leadMin: lead !== null && lead !== undefined && lead !== "" && Number.isInteger(n) && n >= 0 && n <= 1440 ? n : AUTO_LEAD_MIN };
+}
 
 const waitingStatus = (s) => s === "draft" || s === "pending_approval";
 const FINAL = ["posted", "failed"];
@@ -326,8 +352,10 @@ export function publicPost(env, row) {
     updatedAt: row.updated_at,
     submittedAt: row.submitted_at || null,
     decidedBy: row.decided_by || null,
-    decidedByName: row.decided_by_name || null,
+    decidedByName: row.decided_by === AUTO_BY ? "Nova, automatically" : row.decided_by_name || null,
     decidedAt: row.decided_at || null,
+    autoApproved: row.decided_by === AUTO_BY,
+    wasRejected: Boolean(row.was_rejected),
     note: row.decision_note || null,
     targets: Object.fromEntries(
       Object.entries(targets).map(([p, t]) => [p, { mode: t.mode || null, state: t.state || null, url: t.url || null, error: t.error || null, postedAt: t.postedAt || null, by: t.by || null }])
@@ -364,7 +392,8 @@ export async function postLog(env, id) {
   )
     .bind(id)
     .all();
-  return results.map((r) => ({ id: r.id, at: r.at, event: r.event, by: r.by, byName: r.by_name || null, detail: r.detail || null }));
+  // (an approval by 'auto' is "auto_approved": "Approved automatically" in Portal and Nova Phone)
+  return results.map((r) => ({ id: r.id, at: r.at, event: r.event === "approved" && r.by === AUTO_BY ? "auto_approved" : r.event, by: r.by, byName: r.by_name || null, detail: r.detail || null }));
 }
 
 const logEntry = (env, id, event, by, detail = null) =>
@@ -456,10 +485,14 @@ async function pingStaff(env, { title, body, url, tag }) {
   }
 }
 
-const postPing = (post, by, edited) => ({
+// (auto: approving automatically, as autoApprove says; a post that was rejected before waits for a person)
+const postPing = (post, by, edited, auto = { on: false }) => ({
   by,
-  title: edited ? "Social post changed: approve it again" : "Social post to approve",
-  body: `${who(by)} ${edited ? "changed" : "wrote"} a post for ${forPlatforms(post.platforms)}. Nothing is posted until an admin approves it in Portal → Social.`,
+  title: auto.on && !post.wasRejected ? (edited ? "Social post changed: it goes out by itself" : "Social post: it goes out by itself") : edited ? "Social post changed: approve it again" : "Social post to approve",
+  body:
+    auto.on && !post.wasRejected
+      ? `${who(by)} ${edited ? "changed" : "wrote"} a post for ${forPlatforms(post.platforms)}. It's approved automatically ${post.postAt ? `${auto.leadMin} minutes before ${ukWhen(post.postAt)} (UK)` : "within a minute"} unless an admin rejects it in Outreach → Social.`
+      : `${who(by)} ${edited ? "changed" : "wrote"} a post for ${forPlatforms(post.platforms)}. Nothing is posted until an admin approves it in Portal → Social.`,
   url: `/portal/?view=social&post=${post.id}`,
   tag: `social-${post.id}`,
 });
@@ -480,7 +513,7 @@ export async function createPost(env, input, by) {
   await env.DB.batch([logEntry(env, row.id, "created", by, `For ${forPlatforms(fields.platforms)}${fields.media.length ? `, with ${plural(fields.media.length, "file")}` : ""}`), logEntry(env, row.id, "submitted", by)]);
   const post = await getPost(env, row.id);
   console.log(`Social post ${row.id} written by ${by === "agent" || by === "staff-chat" ? by : "staff"}; waiting for approval`);
-  await pingAdmins(env, postPing(post, by, false));
+  await pingAdmins(env, postPing(post, by, false, await autoApprove(env)));
   return { post };
 }
 
@@ -515,7 +548,7 @@ export async function editPost(env, by, id, input) {
   await env.DB.batch([logEntry(env, id, "edited", by, what + (row.status === "rejected" ? " (after it was rejected)" : row.status === "scheduled" ? " (it was scheduled: not any more)" : "")), logEntry(env, id, "submitted", by)]);
   const post = await getPost(env, id);
   console.log(`Social post ${id} edited (was ${row.status}); waiting for approval again`);
-  await pingAdmins(env, postPing(post, by, true));
+  await pingAdmins(env, postPing(post, by, true, await autoApprove(env)));
   return { post };
 }
 
@@ -531,33 +564,62 @@ export async function approvePost(env, me, { id }) {
   if (row.status === "failed") return fail(409, "That post didn't go out. Edit it (or just save it again) to send it for approval again.");
   const problem = notPostable(row);
   if (problem) return fail(409, problem);
+  return approveRow(env, row, me.id);
+}
+
+// The one way a post is approved, by an admin's press or automatically (by: a staff id, or 'auto'):
+// pending -> approved, once, and only as it was seen (its status and when it last changed), with the hash
+// of exactly what's approved
+async function approveRow(env, row, by) {
+  const id = row.id;
   const hash = await postHash(row);
   const now = nowIso();
-  // pending -> approved, once, and only as the admin saw it
   const { meta } = await env.DB.prepare(
     `UPDATE social_posts SET status = 'approved', approved_hash = ?, decided_by = ?, decided_at = ?, decision_note = NULL, error = NULL, updated_at = ?
      WHERE id = ? AND status = ? AND updated_at = ?`
   )
-    .bind(hash, me.id, now, now, id, row.status, row.updated_at)
+    .bind(hash, String(by), now, now, id, row.status, row.updated_at)
     .run();
   if (!meta.changes) {
     const latest = await readRow(env, id);
     if (latest && ["approved", "scheduled", "posting", "manual", "posted"].includes(latest.status)) return { post: publicPost(env, latest), repeated: true };
     return fail(409, "It changed while you were looking at it. Check it again, then approve.");
   }
-  await logEntry(env, id, "approved", me.id, `For ${forPlatforms(row.platforms)}${row.post_at ? `, at ${ukWhen(row.post_at)} (UK)` : ", now"}`).run();
-  console.log(`Social post ${id} approved by ${me.id}`);
-  return { post: await startApproved(env, id) };
+  const what = `For ${forPlatforms(row.platforms)}${row.post_at ? `, at ${ukWhen(row.post_at)} (UK)` : ", now"}`;
+  // (approved automatically: the same 'approved' event, by 'auto'; the history reads it as "auto_approved")
+  await logEntry(env, id, "approved", by, what).run();
+  console.log(`Social post ${id} approved ${by === AUTO_BY ? "automatically" : `by ${by}`}`);
+  return { post: await startApproved(env, id), ...((await outreachPaused(env)) ? { paused: true } : {}) };
 }
 
+// The minute's automatic approvals (approving automatically on, Outreach not paused): each post waiting
+// for approval whose time is within the lead time (or that has no time), never one that was ever
+// rejected, and never one that can't go out as it is (it waits for a person). -> how many were approved
+export async function autoApproveDue(env, at = Date.now()) {
+  const auto = await autoApprove(env);
+  if (!auto.on || (await outreachPaused(env))) return 0;
+  const { results } = await env.DB.prepare(`${SELECT} WHERE p.status = 'pending_approval' AND (p.post_at IS NULL OR p.post_at <= ?) ORDER BY p.id LIMIT 10`)
+    .bind(new Date(at + auto.leadMin * 60000).toISOString())
+    .all();
+  let approved = 0;
+  for (const row of results) {
+    if (row.was_rejected || notPostable(row)) continue;
+    const got = await approveRow(env, row, AUTO_BY);
+    if (!got.error && !got.repeated) approved++;
+  }
+  return approved;
+}
+
+// (a scheduled post, approved by a person or automatically but not gone out yet, can be rejected too: that's
+// how "it goes out by itself unless you reject it" stays true up to its time)
 export async function rejectPost(env, me, { id, note }) {
   id = positiveId(id);
   if (!id) return fail(400, "Which post?");
   const text = cleanText(note, 500) || null;
   const now = nowIso();
   const { meta } = await env.DB.prepare(
-    `UPDATE social_posts SET status = 'rejected', approved_hash = NULL, decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ?
-     WHERE id = ? AND status IN ('draft', 'pending_approval')`
+    `UPDATE social_posts SET status = 'rejected', approved_hash = NULL, decided_by = ?, decided_at = ?, decision_note = ?, lease_until = NULL, updated_at = ?
+     WHERE id = ? AND status IN ('draft', 'pending_approval', 'scheduled')`
   )
     .bind(me.id, now, text, now, id)
     .run();
@@ -605,6 +667,8 @@ export async function startApproved(env, id) {
     if (meta.changes) await logEntry(env, id, "scheduled", "nova", `For ${ukWhen(row.post_at)} (UK)`).run();
     return getPost(env, id);
   }
+  // Outreach paused: it stays approved, and the minute's check starts it after Run all
+  if (await outreachPaused(env)) return publicPost(env, row);
   return begin(env, row);
 }
 
@@ -898,6 +962,7 @@ export async function approveReply(env, me, { id }) {
   if (!row) return fail(404, "That comment doesn't exist.");
   if (row.reply_status === "sent" || row.reply_status === "approved") return { comment: publicComment(row), repeated: true };
   if (row.reply_status !== "pending_approval" || !row.reply) return fail(409, "There's no reply waiting for approval.");
+  if (await outreachPaused(env)) return fail(409, PAUSED_WORDS);
   if (!metaReady(env, row.platform)) return fail(409, `${PLATFORM_NAMES[row.platform]} isn't connected to Nova yet, so Nova can't post the reply. Copy it and answer on ${PLATFORM_NAMES[row.platform]} yourself, then press "Dealt with".`);
   const hash = await replyHash(row);
   const now = nowIso();
@@ -1106,7 +1171,10 @@ export async function refreshResults(env, at = Date.now()) {
 // being posted (Instagram getting a video ready). Every hour: results, followers and comments.
 export async function socialOnSchedule(env, at = Date.now()) {
   const now = new Date(at).toISOString();
-  const { results } = await env.DB.prepare(
+  // Outreach paused: nothing approved automatically, started or posted (what's due goes after Run all)
+  const paused = await outreachPaused(env);
+  if (!paused) await autoApproveDue(env, at).catch((err) => console.log(`Social: approving automatically failed (${err?.name})`));
+  const { results } = paused ? { results: [] } : await env.DB.prepare(
     `SELECT id, status FROM social_posts WHERE (status = 'scheduled' AND (post_at IS NULL OR post_at <= ?)) OR status = 'posting' OR (status = 'approved' AND updated_at <= ?) ORDER BY id LIMIT 20`
   )
     .bind(new Date(at + SOON_MS).toISOString(), new Date(at - STUCK_APPROVED_MS).toISOString())
@@ -1161,8 +1229,10 @@ const canDecide = (me) => me.role === "admin" && me.session_kind === "cookie";
 export async function handleSocialForStaff(request, env, me, route) {
   if (route === "/social" && request.method === "GET") {
     const [posts, comments, followers] = await Promise.all([listPosts(env), listComments(env), followerSummary(env)]);
-    return json({ posts, comments, followers, connected: await readyForAll(env), canDecide: canDecide(me), adsUrl: ADS_URL, limits: { instagramCaption: IG_CAPTION, instagramHashtags: IG_HASHTAGS, facebookCaption: FB_CAPTION, youtubeTitle: 100, youtubeDescription: YT_DESCRIPTION, media: MAX_MEDIA } });
+    return json({ posts, comments, followers, connected: await readyForAll(env), canDecide: canDecide(me), auto: await autoApprove(env), pause: await pauseState(env), adsUrl: ADS_URL, limits: { instagramCaption: IG_CAPTION, instagramHashtags: IG_HASHTAGS, facebookCaption: FB_CAPTION, youtubeTitle: 100, youtubeDescription: YT_DESCRIPTION, media: MAX_MEDIA } });
   }
+  // Outreach's Pause all / Run all (src/outreach-pause.js): every Outreach part asks, so it's here on its own
+  if (route === "/social/pause" && request.method === "GET") return json({ pause: await pauseState(env), canDecide: canDecide(me) });
   const one = route.match(/^\/social\/(\d{1,12})$/);
   if (one && request.method === "GET") {
     const row = await readRow(env, Number(one[1]));
@@ -1182,6 +1252,22 @@ export async function handleSocialForStaff(request, env, me, route) {
   if (reply) return answer(await draftReply(env, me.id, { id: Number(reply[1]), text: (await readJson(request)).text }));
   const handled = route.match(/^\/social\/comments\/(\d{1,12})\/handled$/);
   if (handled) return answer(await setHandled(env, { id: Number(handled[1]), handled: (await readJson(request)).handled }));
+
+  // Approving automatically on or off (and how long before its time), and Pause all / Run all: an admin's
+  if (route === "/social/auto" || route === "/social/pause") {
+    if (!canDecide(me)) return json({ error: "Only an admin, with Portal or Nova Phone open and signed in, can change this." }, 403);
+    const body = await readJson(request);
+    if (route === "/social/pause") {
+      if (typeof body.paused !== "boolean") return json({ error: "paused: true (Pause all) or false (Run all)." }, 400);
+      return json({ ok: true, pause: await setPaused(env, me, body.paused) });
+    }
+    if (typeof body.on !== "boolean") return json({ error: "on: true or false." }, 400);
+    const lead = body.leadMin === undefined ? null : Number(body.leadMin);
+    if (lead !== null && !(Number.isInteger(lead) && lead >= 0 && lead <= 1440)) return json({ error: "leadMin: whole minutes, 0 to 1440." }, 400);
+    await env.DB.batch([writeSetting(env, AUTO_KEY, body.on ? "1" : "0"), ...(lead !== null ? [writeSetting(env, AUTO_LEAD_KEY, String(lead))] : [])]);
+    console.log(`Social: approving automatically ${body.on ? "on" : "off"} (by ${me.id})`);
+    return json({ ok: true, auto: await autoApprove(env) });
+  }
 
   const decide = route.match(/^\/social\/(\d{1,12})\/(approve|reject)$/);
   const decideReply = route.match(/^\/social\/comments\/(\d{1,12})\/(approve|reject)$/);

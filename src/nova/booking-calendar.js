@@ -3,7 +3,7 @@
 // Google Calendar (staff's own events, blocked-off time).
 
 import { eventSpan } from "./booking.js";
-import { bookingsBetween, fullName } from "./bookings.js";
+import { bookingsBetween, fullName, stageKey, stageOf } from "./bookings.js";
 import { moneyState } from "./emails.js";
 import { googleReady, listEvents } from "./google.js";
 import { money, whenInWords } from "./studio.js";
@@ -21,18 +21,26 @@ export async function listBookings(env, now = Date.now(), { tests = true } = {})
   if (!(await googleReady(env))) return null;
   const from = new Date(now - PAST_DAYS * 86_400_000).toISOString();
   const until = new Date(now + AHEAD_DAYS * 86_400_000).toISOString();
-  const bookings = await bookingsBetween(env, from, until, ["booked"], { tests });
+  // Booked (paid) and HELD (not paid, not booked) both; held ones are marked, so every screen keeps
+  // them apart (the user, 22 Nov 2026: a held area, clearly split from the booked ones)
+  const bookings = await bookingsBetween(env, from, until, ["booked", "hold"], { tests });
   const items = bookings.map((b) => {
     const { net, balanceDue } = moneyState(b);
     const test = Boolean(b.test);
+    const held = b.status === "hold";
     return {
       id: b.id,
       kind: "booking",
       ...(test ? { test: true } : {}),
+      held,
+      stage: stageKey(b),
+      stageLabel: stageOf(b),
+      heldUntil: held ? b.hold_until || null : null,
       name: `${test ? "TEST · " : ""}${fullName(b)}`,
       phone: b.phone,
       email: b.email,
-      session: `${test ? "TEST · " : ""}${b.session}`,
+      // (held ones say so in their own words too, for screens that don't know `held`)
+      session: `${test ? "TEST · " : ""}${held ? "HELD · NOT PAID · " : ""}${b.session}`,
       price: money(b.price_pence),
       when: whenInWords(b.starts_at, b.ends_at),
       start: feedTime(b.starts_at),
@@ -40,6 +48,7 @@ export async function listBookings(env, now = Date.now(), { tests = true } = {})
       link: b.event_link || null,
       extra: [
         ...(test ? [["TEST", "A test booking made in Portal → Admin → Test booking. Not a real client; it removes itself within 24 hours."]] : []),
+        ...(held ? [["HELD", `Not paid, so not booked yet.${b.hold_until ? ` Let go ${whenInWords(b.hold_until)} if not paid.` : " Held until staff decide."}`]] : []),
         ["Booking", `#${b.id}`],
         ["Paid", net <= 0 ? "nothing yet" : balanceDue > 0 ? `${money(net)} (${money(balanceDue)} to pay)` : "in full"],
         ...(b.notes ? [["Notes", b.notes]] : []),

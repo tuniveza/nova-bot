@@ -4,6 +4,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src";
+import { STAFF_COOKIE } from "./sign-in.js";
 
 const BASE = "https://novacane-worker.test";
 const VOICE = { ...env, VOICE_URL: "http://127.0.0.1:8791", VOICE_KEY: "voice-test-key" };
@@ -51,5 +52,31 @@ describe("NovaBot's voice on the VPS", () => {
     fakeVoice();
     expect((await call("/speak", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "Hi" }) })).status).toBe(503);
     expect((await call("/listen", { headers: { "Content-Type": "audio/wav" }, body: new Uint8Array([1, 2, 3]) })).status).toBe(503);
+  });
+});
+
+// Nova Phone's voice commands and dictation (POST /app/api/voice, signed in) use the same service: on the VPS there's
+// no Workers AI, so they failed every time (the user, 30 Oct 2026: "fix the microphone functionality")
+describe("Nova Phone's voice on the VPS", () => {
+  const appVoice = (body) => call("/app/api/voice", { headers: { "Content-Type": "audio/wav", Origin: BASE, Cookie: STAFF_COOKIE }, body });
+  it("writes down what was said with the server's Whisper, with its key", async () => {
+    fakeVoice();
+    const res = await appVoice(new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0]));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: "How much is a session?" });
+    expect(calls[0]).toMatchObject({ url: "http://127.0.0.1:8791/listen", auth: "Bearer voice-test-key", type: "audio/wav" });
+  });
+  it("says so plainly when the voice service is down", async () => {
+    up = false;
+    fakeVoice();
+    const res = await appVoice(new Uint8Array([1, 2, 3]));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/couldn't write down/);
+  });
+  it("still needs a sign-in", async () => {
+    fakeVoice();
+    const res = await call("/app/api/voice", { headers: { "Content-Type": "audio/wav", Origin: BASE }, body: new Uint8Array([1, 2, 3]) });
+    expect(res.status).toBe(401);
+    expect(calls).toEqual([]);
   });
 });

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Computer: starts Nova Bot (nova.service). Normally on Miniflare directly (vps/serve.mjs) from the bundle
+# vps/deploy.sh builds; `wrangler dev`, as before 20 Oct 2026, if there's no bundle (a build failed) or if
+# /srv/nova/runner says "wrangler". Back to wrangler dev:  echo wrangler > /srv/nova/runner && systemctl restart nova
+# (and to Miniflare again:  rm /srv/nova/runner && systemctl restart nova)
+set -euo pipefail
+cd /srv/nova/app
+runner=$(cat /srv/nova/runner 2>/dev/null || echo miniflare)
+if [ "$runner" != wrangler ] && [ -s /srv/nova/bundle/index.js ]; then
+  export NOVA_CONFIG=wrangler.vps.jsonc NOVA_BUNDLE=/srv/nova/bundle/index.js NOVA_STATE=/srv/nova/state NOVA_HOST=127.0.0.1 NOVA_PORT=8787
+  export NOVA_UPSTREAM="https://${DESK_ADDRESS}"
+  exec /usr/bin/node vps/serve.mjs
+fi
+echo "Nova Bot on wrangler dev ($([ "$runner" = wrangler ] && echo 'asked for in /srv/nova/runner' || echo 'no bundle'))"
+exec /usr/bin/npx --no-install wrangler dev -c wrangler.vps.jsonc --local --ip 127.0.0.1 --port 8787 --persist-to /srv/nova/state --test-scheduled --local-upstream "${DESK_ADDRESS}" --show-interactive-dev-session=false --log-level warn

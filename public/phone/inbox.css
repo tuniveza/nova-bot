@@ -1,0 +1,115 @@
+/* Nova Phone: Inbox's own parts (inbox.js). Theme variables only; everything else is phone.css's. */
+
+/* (the parts, Enquiries, the chats, Alerts and Approvals, are Today's tabs since 28 Oct 2026: today.css) */
+
+/* The Inbox tab: the states as one row of tabs, joined in one panel to the search and the state's enquiries under
+   them (28 Oct 2026, the user: "a 1 row tab that attaches to the mid-section of this ui where the search input is"
+   … "I meant the contents of the tab as well"), the saved replies under the panel */
+.inbox-find { display: grid; min-width: 0; }
+.inbox-tabs { display: flex; gap: 2px; padding: 4px 4px 0; border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: none; }
+.inbox-tabs .seg-a { position: relative; flex: 1 1 auto; min-width: max-content; min-height: 42px; padding: 0 7px; border-radius: 11px 11px 0 0; font-size: 14px; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.inbox-tabs .seg-a:active { background: rgba(var(--hi-rgb), .12); }
+.inbox-tabs .seg-a[aria-pressed="true"] { background: rgba(var(--hi-rgb), .22); color: var(--bright); box-shadow: inset 0 -2px 0 var(--hi); }
+/* (what's in each: a number in the tab's corner like the tabs above, clear of its name, so a number never moves anything) */
+.inbox-tab-n { position: absolute; top: -3px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--hi); color: var(--on-hi); font: 700 10.5px/17px var(--f-body); text-align: center; box-shadow: 0 0 0 2px rgba(var(--deep-rgb), .9); }
+.inbox-find .input { border-radius: 0; }
+/* (the state's enquiries, or nothing-here, closing the panel under the search) */
+.inbox-find > .list, .inbox-find > .empty { border-top: 0; border-radius: 0 0 20px 20px; }
+.inbox-find > .empty { border-style: solid; border-color: rgba(var(--hi-rgb), .16); background: rgba(var(--panel-rgb), .6); }
+/* (a page of the tab with none of the enquiries on it, such as the saved replies': the panel closes under the search) */
+.inbox-find > .list:not(:has(> li:not([data-pg-off]))) { display: none; }
+.inbox-find:not(:has(> .list > li:not([data-pg-off]), > .empty:not([data-pg-off]))) .input { border-radius: 0 0 16px 16px; }
+/* (a search in use: Clear inside the box, at its right) */
+.inbox-find .search { position: relative; }
+.inbox-searched .input { padding-right: 84px; }
+.inbox-clear { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(var(--hi-rgb), .16); color: var(--bright); font: 600 14px/1 var(--f-body); white-space: nowrap; }
+@media (max-width: 374px) { .inbox-tabs .seg-a { padding: 0 4px; font-size: 12.5px; } }
+/* (a phone on its side: the tabs and the search side by side in one slim row, so the short screen keeps its enquiries) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inbox-find { grid-template-columns: auto minmax(0, 1fr); }
+  .inbox-find > :not(.inbox-tabs, .search) { grid-column: 1 / -1; }
+  .inbox-tabs { border-radius: 16px 0 0 0; }
+  .inbox-tabs .seg-a { min-height: 0; }
+  .inbox-find .input { border-left: 0; border-radius: 0 16px 0 0; }
+  .inbox-find:not(:has(> .list > li:not([data-pg-off]), > .empty:not([data-pg-off]))) .inbox-tabs { border-bottom: 1px solid transparent; border-radius: 16px 0 0 16px; }
+  .inbox-find:not(:has(> .list > li:not([data-pg-off]), > .empty:not([data-pg-off]))) .input { border-radius: 0 16px 16px 0; }
+}
+.inbox-saved { display: grid; gap: 6px; }
+.inbox-saved .chip { min-height: 40px; padding: 0 12px; font-size: 14px; }
+.inbox-saved .inbox-sheet-h { margin: 4px 4px 0; }
+.inbox-saved .chip svg.i { width: 16px; height: 16px; }
+/* The Alerts tab: when to delete them and Delete all, side by side where there's room */
+.inbox-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.inbox-part:empty { display: none; }
+.inbox-alert-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.inbox-alert-tools .field { flex: 1 1 220px; }
+.inbox-alert-tools .btn { flex: 0 0 auto; }
+.inbox-none { display: flex; align-items: center; gap: 8px; margin: 0 4px !important; }
+.inbox-none svg.i { width: 18px; height: 18px; flex: none; }
+.inbox-acts { display: grid; gap: 12px; }
+
+/* A row with its own button beside it: the row opens the thing, the button does the rest */
+.inbox-li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.inbox-li > .row { min-width: 0; }
+.inbox-more { display: grid; place-items: center; width: 48px; min-height: 64px; padding: 0; border: 0; border-left: 1px solid rgba(var(--hi-rgb), .1); background: none; color: var(--hi); }
+.inbox-more:active { background: rgba(var(--hi-rgb), .12); }
+.inbox-del { color: var(--muted); }
+
+/* What a row says under its title */
+.row-main .inbox-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.row-main .pill { font-size: 12px; color: var(--soft); }
+.row-main .pill.bad { color: var(--bad); } .row-main .pill.ok { color: var(--ok); } .row-main .pill.warn { color: var(--warn); }
+.row-main .inbox-foot { font-size: 13px; }
+.row-main .inbox-why { font-size: 13px; color: var(--warn); }
+.row.inbox-unseen { box-shadow: inset 4px 0 0 var(--hi); }
+.row.inbox-unseen .row-main b::after { content: " · new"; color: var(--hi); font-weight: 700; font-size: 13px; }
+
+/* Sheets and small headings */
+.inbox-sheet-h { margin: 0 0 8px; font: 600 14px/1.3 var(--f-body); color: var(--soft); }
+.inbox-move .chip, .inbox-modes .chip { flex: 1 1 auto; justify-content: center; }
+.inbox-gap { margin-top: 12px !important; }
+.inbox-under { margin: -6px 4px 0; }
+
+/* The conversation: links tappable, the page a visitor wrote from, "Did it send?" */
+.say .pre a, .say.note a { color: var(--hi); text-decoration: underline; overflow-wrap: anywhere; }
+.say.me .pre a { color: var(--bright); }
+.inbox-page { margin: 0 0 4px !important; font-size: 13px; overflow-wrap: anywhere; }
+.inbox-ask { max-width: 100%; justify-self: stretch; }
+.inbox-ask .field { margin: 0 0 10px; }
+.inbox-ask .btns { margin-top: 8px; }
+
+
+/* The "a test notification" note on an alert */
+.inbox-verify { display: grid; gap: 2px; margin: 0 0 10px !important; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .2); background: rgba(var(--deep-rgb), .5); font-size: 14px; }
+.inbox-verify.unknown { border-color: rgba(var(--warn-rgb), .45); color: var(--warn); }
+
+/* The approval a notification pointed at */
+.inbox-picked { border-color: var(--hi) !important; box-shadow: 0 0 0 2px rgba(var(--hi-rgb), .35); }
+.kicker .pill { margin-left: 4px; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
+
+/* A notification arriving while Nova Phone is open: a banner dropping from the top (tap for Alerts) */
+.inbox-banner {
+  position: fixed; z-index: 60; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px;
+  width: calc(100% - 24px); max-width: 600px; padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(var(--hi-rgb), .45);
+  background: var(--deep); color: var(--text); text-align: left; font: inherit; box-shadow: 0 18px 40px -14px #000;
+  animation: inbox-drop .25s ease-out; transition: opacity .5s, transform .5s;
+}
+.inbox-banner > svg.i { color: var(--hi); margin-top: 2px; }
+.inbox-banner > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.inbox-banner b { color: var(--bright); line-height: 1.3; }
+.inbox-banner span span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.inbox-banner small { color: var(--hi); font-size: 13px; }
+.inbox-banner.going { opacity: 0; transform: translate(-50%, -20px); }
+@keyframes inbox-drop { from { opacity: 0; transform: translate(-50%, -24px); } }
+@media (prefers-reduced-motion: reduce) { .inbox-banner { animation: none; transition: none; } }
+
+/* An enquiry's facts: two side by side where there's room, one under another on a narrow phone */
+.inbox-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px 14px; }
+
+/* Rows of buttons a little tighter, so two fit side by side on a narrow phone (their words still never wrap) */
+.inbox-tight > .btn { padding: 0 12px; gap: 6px; }
+/* Move to: four across, two by two on the narrowest phones */
+.inbox-move { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.inbox-move .chip { padding: 0 10px; }
+@media (max-width: 359px) { .inbox-move { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

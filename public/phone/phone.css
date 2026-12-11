@@ -1,0 +1,582 @@
+/* ===== Nova Agent, the phone version: its whole look (23 Oct 2026, the user: "simple, beautiful and
+   user-friendly, visible, easy to use and functional, no glitches, no visual issues, no weird sized input
+   boxes", the cosmic feel kept, toned down). Colours, fonts and themes come from /shared/themes.css, so every
+   theme works; everything else is here, one way of doing each thing:
+   - the frame: a slim title bar (back on the left, one action on the right), the page, a bar of five sections
+   - the page scrolls up and down like any phone app, never sideways; nothing shrinks to fit
+   - type: 16px to read and to type in (a phone doesn't zoom into a 16px box), 13px the smallest anywhere
+   - one field: its label above, 52px tall, the same for every kind (words, dates, times, choices)
+   - one list: rows 64px or more, each a whole thing to tap, words wrapping, never cut
+   - still: the sky doesn't move, no blur, nothing endless; a press shows as a soft dim ===== */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--void); color: var(--text);
+  font: 400 16px/1.5 var(--f-body), system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent; overflow: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+button { cursor: pointer; }
+a { color: var(--hi); text-decoration: none; }
+img, svg { display: block; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; border-radius: 10px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- The sky: deep, a soft nebula at the top, a few still stars ---- */
+.app {
+  position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh; max-width: 760px; margin: 0 auto; overflow: hidden;
+  background:
+    radial-gradient(140% 55% at 15% -8%, rgba(var(--accent-rgb), .30), transparent 62%),
+    radial-gradient(120% 50% at 100% 0%, rgba(var(--accent-3-rgb), .85), transparent 70%),
+    radial-gradient(90% 40% at 50% 110%, rgba(var(--accent-2-rgb), .18), transparent 70%),
+    var(--void);
+}
+.app::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(var(--star-rgb), .8), transparent 60%),
+    radial-gradient(1px 1px at 72% 9%, rgba(var(--star-rgb), .6), transparent 60%),
+    radial-gradient(1.4px 1.4px at 38% 46%, rgba(var(--soft-rgb), .55), transparent 60%),
+    radial-gradient(1px 1px at 86% 64%, rgba(var(--lilac-rgb), .6), transparent 60%),
+    radial-gradient(1.2px 1.2px at 58% 82%, rgba(var(--star-rgb), .45), transparent 60%),
+    radial-gradient(1px 1px at 24% 74%, rgba(var(--star-rgb), .5), transparent 60%),
+    radial-gradient(.9px .9px at 92% 30%, rgba(var(--star-rgb), .55), transparent 60%),
+    radial-gradient(.9px .9px at 6% 52%, rgba(var(--lilac-rgb), .5), transparent 60%);
+  background-size: 360px 360px;
+}
+
+/* ---- The title bar ---- */
+.top {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center;
+  min-height: 56px; padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) 4px max(4px, env(safe-area-inset-left));
+}
+.top-title { margin: 0; text-align: center; font: 700 18px/1.2 var(--f-display); letter-spacing: .02em; color: var(--bright); overflow-wrap: anywhere; }
+.top-side { display: flex; justify-content: center; }
+/* (a screen's own action beside Settings: the right side takes the room of both, the title what's left) */
+.top.two-right { grid-template-columns: 56px minmax(0, 1fr) max-content; }
+.top.two-right #top-right { gap: 2px; }
+.top.two-right #top-right .icon-btn { width: 44px; height: 44px; }
+.icon-btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0;
+  background: transparent; color: var(--bright);
+}
+.icon-btn:active { background: rgba(var(--hi-rgb), .14); }
+.icon-btn.lit { background: rgba(var(--hi-rgb), .16); color: var(--hi); }
+
+/* ---- The page ---- */
+.page {
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  /* (--page-foot: the room at the bottom, which a box kept at the foot (.composer, .console-dock) reaches into) */
+  --page-foot: 28px;
+  padding: 4px max(16px, env(safe-area-inset-right)) var(--page-foot) max(16px, env(safe-area-inset-left));
+}
+.page::-webkit-scrollbar { display: none; }
+.page-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+/* ---- The Nova tiles: Nova Desk's bar on a phone (phone.js drawTiles). Every place a tile in its own colours,
+   its drawing at the top and its name inside it in white; Invoicer tall down the left, Nova down the right, two
+   rows between, groups set apart by a fine line; the place you're in ringed in the highlight. Copied from Nova
+   Desk's phone.css "Tiles (16 Oct 2026)". ---- */
+.tabs {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px;
+  padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--void) 90%, var(--panel));
+}
+/* (its top edge glows, as Nova Desk's) */
+.tabs::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(120deg, color-mix(in srgb, var(--hi) 70%, transparent), color-mix(in srgb, var(--accent-2) 45%, transparent) 30%, color-mix(in srgb, var(--line, #fff3) 100%, transparent) 55%, color-mix(in srgb, var(--hi) 55%, transparent)); box-shadow: 0 0 10px color-mix(in srgb, var(--hi) 45%, transparent); }
+.nt-rows { display: grid; gap: 4px; min-width: 0; }
+/* (one area: every tile in the rows, the same size, since 2 Nov 2026) */
+.tabs, .app > .tabs { grid-template-columns: minmax(0, 1fr); }
+.pico[data-p="visualizer"] { --own: var(--app-visualizer); }
+.nt-row { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.nt-sep { flex: none; width: 1px; margin: 4px 1px; background: color-mix(in srgb, var(--line, #fff3) 100%, transparent); }
+.nt {
+  position: relative; isolation: isolate; overflow: hidden; flex: 1 1 0; min-width: max-content; min-height: 50px;
+  display: grid; justify-items: center; align-content: end; padding: 26px 2px 4px; border-radius: 12px;
+  color: #fff; font: 600 clamp(9px, 2.6vw, 11px)/1.1 var(--f-body); text-align: center; white-space: nowrap; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s;
+}
+.nt > .pico { position: absolute; inset: 0; z-index: -1; width: auto; height: auto; border-radius: inherit; display: grid; place-items: start center; padding-top: 5px; }
+.nt > .pico svg { width: 22px; height: 22px; }
+.nt > .pico::before, .nt > .pico::after { display: none; }
+.nt:not([aria-current="page"]) > .pico { filter: saturate(.9) brightness(.92); }
+.nt-name { position: relative; max-width: 100%; text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 6px rgba(0, 0, 0, .45); }
+.nt[aria-current="page"] { box-shadow: 0 0 0 2px var(--hi), 0 0 12px -2px var(--hi); }
+.nt:active { transform: scale(.94); }
+/* Invoicer and Nova: tall, down both rows */
+/* Contracts over the Invoicer, the left slot split across (the user, 2 Nov 2026): two tiles one above the other, each
+   half the height, as wide as the tall tile (wider only if a name needs it: names never wrap or cut) */
+/* (press and hold the Nova tile to refresh: it fills a little quicker than the hold's usual pace, and glows while
+   everything is read again) */
+.nt.nt-busy { box-shadow: 0 0 0 2px var(--hi), 0 0 18px 0 var(--hi); }
+.nt { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.tab-badge {
+  position: absolute; top: 3px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; z-index: 1;
+  background: var(--hi); color: var(--on-hi); font: 700 11px/18px var(--f-body); text-align: center; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35);
+}
+/* (a phone on its side: one row of tiles, the names only read out, as Nova Desk's) */
+@media (max-height: 500px) {
+  .top { min-height: 48px; }
+  .top-title { font-size: 16px; }
+  .tabs { grid-template-columns: minmax(0, 1fr); padding-top: 4px; }
+  .nt-rows { display: flex; gap: 4px; }
+  .nt-row { flex: 1 1 auto; }
+  .nt { min-height: 40px; height: 40px; width: auto; flex: 1 1 0; padding: 0; align-content: center; }
+  /* (sideways: the pair side by side in the one slim row) */
+  /* (each tile's name under its drawing, as upright: the user, 2 Nov 2026, "why is the text on nova tiles gone can you
+     bring them back", "nova portal should have its title portal". Sizes in cosmo-glass.css's last block) */
+  .nt { align-content: end; padding: 0 3px 2px; }
+  .nt > .pico { place-items: start center; padding: 2px 0 0; }
+}
+
+/* ---- Words ---- */
+.h { margin: 10px 4px -4px; font: 700 13px/1.3 var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); opacity: .85; }
+.lead { margin: 0 4px; font: 700 24px/1.25 var(--f-display); color: var(--bright); overflow-wrap: anywhere; }
+.sub { margin: -8px 4px 0; color: var(--muted); }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bad { color: var(--bad); } .ok { color: var(--ok); } .warn { color: var(--warn); }
+
+/* ---- A card: a solid panel ---- */
+.card {
+  padding: 16px; border-radius: 20px; border: 1px solid rgba(var(--hi-rgb), .14);
+  background: linear-gradient(160deg, rgba(var(--panel-2-rgb), .96), rgba(var(--panel-rgb), .96));
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .9); overflow-wrap: anywhere;
+}
+.card > :first-child { margin-top: 0; } .card > :last-child { margin-bottom: 0; }
+.card p { margin: 0 0 10px; }
+.card-title { margin: 0 0 4px; font: 700 20px/1.3 var(--f-display); color: var(--bright); }
+.kicker { margin: 0 0 6px; color: var(--hi); font: 700 12px/1.3 var(--f-body); letter-spacing: .1em; text-transform: uppercase; }
+/* facts: a label over its value */
+.facts { display: grid; gap: 12px; margin: 14px 0 0; }
+.fact { display: grid; gap: 2px; }
+.fact > span { color: var(--muted); font-size: 13px; letter-spacing: .04em; }
+.fact > b { font-weight: 500; color: var(--bright); overflow-wrap: anywhere; }
+/* sums: a few figures side by side */
+.sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 10px; }
+.sum { display: grid; gap: 2px; padding: 14px 6px; border-radius: 18px; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--panel-rgb), .92); text-align: center; }
+.sum b { font: 700 clamp(14px, 4vw, 19px)/1.2 var(--f-display); color: var(--bright); white-space: nowrap; }
+.sum span { color: var(--muted); font-size: 13px; }
+.sum.bad b { color: var(--bad); }
+
+/* ---- A list: rows grouped on one panel, each a whole thing to tap ---- */
+.list { margin: 0; padding: 0; list-style: none; border-radius: 20px; overflow: hidden; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--panel-rgb), .94); }
+.list > li + li { border-top: 1px solid rgba(var(--hi-rgb), .1); }
+.row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 64px;
+  padding: 12px 14px 12px 16px; border: 0; background: none; color: var(--text); text-align: left; font: inherit;
+}
+a.row:active, button.row:active { background: rgba(var(--hi-rgb), .1); }
+/* (24 Oct 2026, the user: "can shared/rules.js just be smartly integrated back into the base code for all of
+   this". A row from row() in phone.js: its link or button holds just the name, which stays on one line; what
+   it's for sits under it and wraps. The link's ::after covers the whole row, so a tap anywhere opens it.) */
+.row.tap { position: relative; }
+/* (its own box 32px tall or more, as anything to tap is, its name at the bottom of it; the 10px over the name is
+   taken back from the row's padding above, so the row looks just as before) */
+.row-go { display: flex; align-items: flex-end; min-width: 0; min-height: 32px; margin-top: -10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+.row-go > b { min-width: 0; }
+.row-go::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.row-go:focus-visible { outline: none; }
+.row.tap:has(.row-go:focus-visible) { outline: 2px solid var(--hi); outline-offset: -2px; border-radius: 12px; }
+.row.tap:active, .row.tap:has(.row-go:active) { background: rgba(var(--hi-rgb), .1); }
+.row-lead { display: grid; place-items: center; min-width: 44px; color: var(--hi); text-align: center; font: 700 14px/1.15 var(--f-body); }
+.row-lead.dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c, var(--hi)); }
+.row-lead .av { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(var(--hi-rgb), .16); color: var(--soft); font: 700 16px/1 var(--f-display); }
+.row-main { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.row-main b { font-weight: 600; color: var(--bright); line-height: 1.35; }
+.row-main span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.row-end { display: grid; justify-items: end; gap: 4px; color: var(--muted); font-size: 14px; text-align: right; white-space: nowrap; }
+.row-end svg.i { width: 18px; height: 18px; opacity: .6; }
+.row.edge { box-shadow: inset 4px 0 0 var(--c, var(--hi)); }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font: 700 12px/1.5 var(--f-body); background: rgba(var(--hi-rgb), .16); color: var(--soft); white-space: nowrap; }
+.pill.bad { background: rgba(var(--bad-rgb), .16); color: var(--bad); }
+.pill.ok { background: rgba(var(--ok-rgb), .14); color: var(--ok); }
+.pill.warn { background: rgba(var(--warn-rgb), .16); color: var(--warn); }
+.done-row b { text-decoration: line-through; opacity: .65; }
+
+/* ---- Buttons: one height, one shape ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 16px;
+  border: 1px solid rgba(var(--hi-rgb), .3); background: rgba(var(--hi-rgb), .08); color: var(--bright);
+  font: 700 16px/1.2 var(--f-body); text-align: center; white-space: nowrap;
+}
+.btn:active { filter: brightness(1.2); }
+.btn.main { border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-mid) 55%, var(--accent-2)); color: var(--on-accent); box-shadow: 0 10px 24px -14px var(--accent); }
+.btn.danger { border-color: rgba(var(--bad-rgb), .45); background: rgba(var(--bad-rgb), .1); color: var(--bad); }
+.btn.quiet { border-color: transparent; background: none; color: var(--hi); }
+.btn.wide { display: flex; width: 100%; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.btn svg.i { width: 20px; height: 20px; }
+.btns { display: grid; gap: 10px; }
+/* two side by side when they fit; a button too long for half the width takes the whole line (its words never wrap) */
+.btns.two { display: flex; flex-wrap: wrap; }
+.btns.two > .btn { flex: 1 1 calc(50% - 5px); min-width: fit-content; }
+/* chips: a choice of lists, side by side, onto another line when there are many (nothing slides sideways) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(var(--hi-rgb), .22); background: rgba(var(--panel-rgb), .8); color: var(--text); font: 600 15px/1 var(--f-body); white-space: nowrap;
+}
+.chip[aria-current="page"], .chip[aria-pressed="true"] { border-color: var(--hi); background: rgba(var(--hi-rgb), .18); color: var(--bright); }
+.chip .n { min-width: 20px; padding: 2px 6px; border-radius: 10px; background: rgba(var(--hi-rgb), .25); font-size: 12px; text-align: center; }
+
+/* ---- Fields: label above, every kind the same size ---- */
+.form { display: grid; gap: 16px; }
+.field { display: grid; gap: 8px; min-width: 0; }
+.field > span { font: 600 14px/1.3 var(--f-body); color: var(--soft); }
+.field > small { color: var(--muted); font-size: 13px; }
+.input {
+  display: block; width: 100%; min-width: 0; height: 52px; padding: 0 16px; border-radius: 14px;
+  border: 1px solid rgba(var(--hi-rgb), .25); background: rgba(var(--deep-rgb), .92); color: var(--bright);
+  font: 400 16px/1.3 var(--f-body); -webkit-appearance: none; appearance: none;
+}
+.input::placeholder { color: rgba(var(--muted-rgb), .7); }
+.input:focus { border-color: var(--hi); box-shadow: 0 0 0 3px rgba(var(--hi-rgb), .2); }
+textarea.input { height: auto; min-height: 120px; padding: 14px 16px; line-height: 1.5; resize: none; overflow: hidden; }
+/* dates and times: the phone's own picker, drawn the same size as every other box */
+input.input[type="date"], input.input[type="time"], input.input[type="datetime-local"] { display: flex; align-items: center; line-height: 52px; }
+input.input::-webkit-date-and-time-value { text-align: left; min-height: 1.3em; }
+input.input::-webkit-calendar-picker-indicator { filter: invert(.85); opacity: .7; }
+select.input { padding-right: 44px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat; }
+.two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* a switch: on or off */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .18); background: rgba(var(--deep-rgb), .6); }
+.switch > span { font-weight: 600; color: var(--bright); }
+.switch input { position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px; background: rgba(var(--muted-rgb), .35); -webkit-appearance: none; appearance: none; transition: background .15s; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked { background: var(--hi); }
+.switch input:checked::after { transform: translateX(20px); }
+/* a few choices side by side (segmented), or many wrapping (swatches) */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: rgba(var(--deep-rgb), .8); border: 1px solid rgba(var(--hi-rgb), .16); }
+.seg label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 6px; border-radius: 12px; font: 600 15px/1.2 var(--f-body); color: var(--muted); text-align: center; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: rgba(var(--hi-rgb), .22); color: var(--bright); }
+/* (a theme's name is a button's words: one line, so a swatch is wide enough for "Solar Flare" beside its dot.
+   24 Oct 2026, the user: "can shared/rules.js just be smartly integrated back into the base code") */
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.swatch { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(var(--hi-rgb), .16); background: rgba(var(--deep-rgb), .6); font: 600 15px/1.2 var(--f-body); color: var(--text); text-align: left; }
+.swatch input { position: absolute; opacity: 0; pointer-events: none; }
+.swatch { white-space: nowrap; }
+.swatch i { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--c, var(--hi)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.swatch:has(input:checked), .swatch[aria-pressed="true"] { border-color: var(--hi); background: rgba(var(--hi-rgb), .16); color: var(--bright); }
+.form-said { min-height: 1.5em; margin: -4px 4px 0; color: var(--muted); font-size: 14px; }
+.form-said.bad { color: var(--bad); }
+
+/* ---- Waiting, nothing there, went wrong ---- */
+.skel { display: grid; gap: 12px; }
+.skel i { display: block; height: 64px; border-radius: 18px; background: linear-gradient(90deg, rgba(var(--panel-rgb), .7), rgba(var(--panel-2-rgb), .9), rgba(var(--panel-rgb), .7)); background-size: 200% 100%; animation: shine 1.4s ease-in-out infinite; }
+.skel i:first-child { height: 28px; width: 50%; border-radius: 10px; }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
+.empty { display: grid; justify-items: center; gap: 8px; padding: 32px 20px; border-radius: 20px; border: 1px dashed rgba(var(--hi-rgb), .22); text-align: center; color: var(--muted); }
+.empty svg.i { width: 36px; height: 36px; color: var(--hi); opacity: .8; }
+.empty b { color: var(--bright); font-size: 17px; }
+.empty .btn { margin-top: 8px; }
+.oops { border-color: rgba(var(--bad-rgb), .35); }
+
+/* ---- Talk: a conversation ---- */
+.talk { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.say { max-width: 86%; padding: 12px 16px; border-radius: 20px 20px 20px 6px; background: rgba(var(--panel-2-rgb), .96); border: 1px solid rgba(var(--hi-rgb), .12); overflow-wrap: anywhere; }
+.say.me { justify-self: end; border-radius: 20px 20px 6px 20px; background: linear-gradient(135deg, rgba(var(--accent-rgb), .55), rgba(var(--accent-2-rgb), .5)); border-color: transparent; color: var(--bright); }
+.say.note { justify-self: center; max-width: 100%; background: none; border: 1px dashed rgba(var(--hi-rgb), .2); color: var(--muted); font-size: 14px; border-radius: 14px; }
+.say.draft { border: 1px dashed var(--warn); }
+.say p { margin: 0 0 8px; } .say p:last-child { margin-bottom: 0; }
+.say ul { margin: 4px 0 8px; padding-left: 20px; }
+.say code { font-family: var(--f-mono, monospace); font-size: 14px; padding: 1px 5px; border-radius: 6px; background: rgba(var(--deep-rgb), .8); }
+.say-who { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 4px !important; font-size: 13px; font-weight: 700; color: var(--soft); }
+.say-who span { font-weight: 400; color: var(--muted); }
+.acts { margin: 8px 0 0; padding: 8px 0 0 18px; border-top: 1px solid rgba(var(--hi-rgb), .14); color: var(--muted); font-size: 14px; }
+.typing { justify-self: start; display: flex; gap: 6px; padding: 16px 18px; border-radius: 20px; background: rgba(var(--panel-2-rgb), .96); }
+.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--hi); opacity: .4; animation: dot 1.2s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 50% { opacity: 1; } }
+/* the box to write in, kept at the foot of a conversation */
+.composer { position: sticky; bottom: calc(-1 * var(--page-foot, 28px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin: 4px -16px calc(-1 * var(--page-foot, 28px)); padding: 10px 16px 12px; background: linear-gradient(to top, var(--void) 70%, transparent); }
+.composer textarea.input { min-height: 52px; max-height: 40vh; padding-top: 14px; overflow-y: auto; }
+.composer .btn { width: 52px; padding: 0; border-radius: 50%; }
+
+/* ---- Lines of an invoice ---- */
+.lines { display: grid; gap: 10px; margin: 14px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid rgba(var(--hi-rgb), .14); }
+.line { display: flex; justify-content: space-between; gap: 14px; overflow-wrap: anywhere; }
+.line > :last-child { flex: none; text-align: right; }
+.line.total { padding-top: 10px; border-top: 1px solid rgba(var(--hi-rgb), .14); font-weight: 700; color: var(--bright); }
+
+/* ---- A sheet from the bottom: to be sure, or to choose ---- */
+.sheet { width: 100%; max-width: 760px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 26px 26px 0 0; background: var(--deep); color: var(--text); overflow: hidden; }
+.sheet::backdrop { background: rgba(0, 0, 0, .6); }
+.sheet[open] { animation: up .2s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.sheet-in { display: grid; gap: 14px; max-height: 88dvh; overflow-y: auto; padding: 10px 20px max(20px, env(safe-area-inset-bottom)); }
+.sheet-in::before { content: ""; justify-self: center; width: 40px; height: 5px; border-radius: 3px; background: rgba(var(--muted-rgb), .5); }
+.sheet-title { margin: 0; font: 700 20px/1.3 var(--f-display); color: var(--bright); text-align: center; }
+.sheet-text { margin: 0; color: var(--muted); text-align: center; }
+
+/* ---- A word that comes and goes: saved, sent ---- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 50; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border-radius: 16px; background: var(--bright); color: var(--void);
+  font: 600 15px/1.35 var(--f-body); text-align: center; box-shadow: 0 16px 40px -12px #000;
+}
+.toast.bad { background: var(--bad); color: #fff; }
+
+/* ---- Rich text shown ---- */
+.prose { line-height: 1.6; overflow-wrap: anywhere; }
+.prose img { max-width: 100%; height: auto; border-radius: 12px; }
+.prose a { text-decoration: underline; }
+fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.field > legend { margin-bottom: 8px; padding: 0; font: 600 14px/1.3 var(--f-body); color: var(--soft); }
+
+/* ---- A choice of views as tabs (links): Day / Week / Month; Enquiries / Chats / Alerts ---- */
+button.seg-a { border: 0; background: none; width: 100%; cursor: pointer; }
+.seg-a { display: grid; place-items: center; min-height: 44px; padding: 0 4px; border-radius: 12px; font: 600 15px/1.2 var(--f-body); color: var(--muted); text-align: center; }
+.seg-a[aria-selected="true"] { background: rgba(var(--hi-rgb), .22); color: var(--bright); }
+/* back, the day or week, forward */
+.stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 4px; }
+.stepper-mid { display: grid; place-items: center; min-height: 48px; border-radius: 14px; font: 700 17px/1.2 var(--f-display); color: var(--bright); text-align: center; }
+.stepper-mid:active { background: rgba(var(--hi-rgb), .1); }
+.add-line { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 16px; border: 1px dashed rgba(var(--hi-rgb), .25); color: var(--muted); }
+.add-line svg.i { width: 18px; height: 18px; color: var(--hi); }
+.h.now { color: var(--hi); opacity: 1; }
+/* the month: each day a square with its number and a dot per card */
+.month { border-radius: 20px; padding: 8px; border: 1px solid rgba(var(--hi-rgb), .14); background: rgba(var(--panel-rgb), .94); }
+.mhead, .mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mhead span { padding: 4px 0 8px; text-align: center; color: var(--muted); font: 700 12px/1 var(--f-body); }
+.mday { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 48px; border-radius: 12px; color: var(--text); }
+.mday b { font: 600 15px/1 var(--f-body); }
+.mday.out { opacity: .35; }
+.mday.today b { color: var(--hi); }
+.mday.picked { background: rgba(var(--hi-rgb), .2); }
+.mday .dots { display: flex; gap: 3px; min-height: 5px; }
+.mday .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--hi)); }
+/* a search box */
+/* folded parts */
+details.card > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-weight: 700; color: var(--bright); cursor: pointer; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: "▾"; color: var(--muted); }
+details.card[open] > summary { margin-bottom: 12px; }
+/* weekdays and chips you can tick */
+.day-picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day-pick, .check-chip { position: relative; }
+.day-pick span { display: grid; place-items: center; min-height: 44px; border-radius: 12px; border: 1px solid rgba(var(--hi-rgb), .2); font-weight: 600; color: var(--muted); }
+.day-pick input, .check-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.day-pick:has(input:checked) span, .check-chip:has(input:checked) { border-color: var(--hi); background: rgba(var(--hi-rgb), .2); color: var(--bright); }
+/* a card with its colour down the side */
+.edge-card { box-shadow: inset 4px 0 0 var(--c, var(--hi)), 0 10px 30px -18px rgba(0, 0, 0, .9); }
+a.card { display: block; color: inherit; }
+a.card:active { filter: brightness(1.1); }
+.sum { color: inherit; }
+a.sum:active { filter: brightness(1.15); }
+
+/* ---- The Nova tiles: each place's icon, the same as Nova Desk's dock (tiles.js draws them) ---- */
+:root { --app-chat: var(--hi); --app-portal: color-mix(in oklch, var(--hi) 80%, var(--soft)); --app-calendar: var(--lilac); --app-notes: color-mix(in oklch, var(--gold) 70%, var(--hi)); --app-board: color-mix(in oklch, var(--lilac) 60%, var(--accent-2)); --app-index: color-mix(in oklch, var(--lilac) 70%, var(--soft)); --app-quests: var(--gold); --app-missions: color-mix(in oklch, var(--hi) 60%, var(--gold)); --app-lossless: color-mix(in oklch, var(--lilac) 50%, var(--hi)); --app-visualizer: color-mix(in oklch, var(--soft) 60%, var(--lilac)); --app-observatory: color-mix(in oklch, var(--accent-2) 55%, var(--lilac)); --app-fixer: color-mix(in oklch, var(--gold) 60%, var(--soft)); --app-computer: color-mix(in oklch, var(--lilac) 40%, var(--soft)); --app-invoicer: color-mix(in oklch, var(--accent-2) 40%, var(--hi)); --app-contracts: color-mix(in oklch, var(--accent-2) 40%, var(--lilac)); --app-console: var(--rose, var(--hi)); --app-manual: color-mix(in oklch, var(--gold) 50%, var(--soft)); }
+.pico { --own: var(--accent); --tint: color-mix(in oklch, var(--own) 66%, var(--accent));
+  /* The icon's own colours: a light body, a deep shade, star-white, a glow, and a warm flame */
+  --ia: color-mix(in oklch, var(--tint) 55%, #fff 45%); --ib: color-mix(in oklch, var(--tint) 62%, #0a0614 38%);
+  --ic: #FFF7EC; --ig: color-mix(in oklch, var(--tint) 75%, var(--hi) 25%); --iw: color-mix(in oklch, #FFB347 70%, var(--tint));
+  display: grid; place-items: center; flex: none; color: #fff;
+  /* A small Novacane nebula: the icon's own colour glowing top-left, the theme's second colour
+     bottom-right, on deep space */
+  background:
+    radial-gradient(circle at 24% 18%, color-mix(in oklch, var(--tint) 75%, #fff 10%) 0%, transparent 58%),
+    radial-gradient(circle at 88% 92%, color-mix(in oklch, var(--accent-2) 65%, var(--tint)) 0%, transparent 62%),
+    linear-gradient(160deg, color-mix(in oklch, var(--tint) 32%, #0a0614), color-mix(in oklch, var(--accent-3) 70%, #000));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint) 50%, #fff 14%), inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 22px -10px var(--tint); }
+.pico svg { width: 92%; height: 92%; overflow: visible; filter: drop-shadow(0 0 1.5px color-mix(in oklch, var(--ig) 70%, transparent)); }
+/* The Nova mark: every panel's icon carries the same small sparkle (the ✦ of Nova Agent's logo)
+   in its bottom-right corner, on a soft dark halo that glows in the theme's highlight, so the
+   icons read as one family on the bar, in the Panels window and beside the section titles.
+   It never gets smaller than 6px, so it stays a crisp star on the smallest icons too. */
+.pico { position: relative; }
+.pico::before, .pico::after { content: ""; position: absolute; pointer-events: none; }
+.pico::before { right: 2%; bottom: 2%; width: 36%; height: 36%; min-width: 9px; min-height: 9px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklch, var(--ib) 55%, #0a0614) 0 36%, color-mix(in oklch, var(--hi) 34%, transparent) 50%, transparent 71%); }
+.pico::after { right: 9%; bottom: 9%; width: 22%; height: 22%; min-width: 6px; min-height: 6px; background: var(--ic);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-17 -17 34 34'%3E%3Cpath d='M0-17 2.9-2.9 17 0 2.9 2.9 0 17-2.9 2.9-17 0-2.9-2.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-17 -17 34 34'%3E%3Cpath d='M0-17 2.9-2.9 17 0 2.9 2.9 0 17-2.9 2.9-17 0-2.9-2.9z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pico[data-p="chat"] { --own: var(--hi); }
+.pico[data-p="portal"] { --own: var(--app-portal); }
+.pico[data-p="calendar"] { --own: var(--app-calendar); }
+.pico[data-p="notes"] { --own: var(--app-notes); }
+.pico[data-p="board"] { --own: var(--app-board); }
+.pico[data-p="index"] { --own: var(--app-index); }
+.pico[data-p="quests"] { --own: var(--app-quests); }
+.pico[data-p="missions"] { --own: var(--app-missions); }
+.pico[data-p="lossless"] { --own: var(--app-lossless); }
+.pico[data-p="observatory"] { --own: var(--app-observatory); }
+.pico[data-p="fixer"] { --own: var(--app-fixer); }
+.pico[data-p="computer"] { --own: var(--app-computer); }
+.pico[data-p="invoicer"] { --own: var(--app-invoicer); }.pico[data-p="contracts"] { --own: var(--app-contracts); }.pico[data-p="console"] { --own: var(--app-console); }
+.pico[data-p="manual"] { --own: var(--app-manual); }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* a tile with its name under it, in a grid (More) */
+/* (a tile's name is its button's words: one line. Each tile has room for the longest, "Notifications" and
+   "Booking tools", rather than squeezing them onto two lines. 24 Oct 2026, the user: "can shared/rules.js just
+   be smartly integrated back into the base code for all of this") */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; }
+.tile { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 6px 2px; border-radius: 18px; color: var(--text); text-align: center; font: 600 13px/1.25 var(--f-body); overflow-wrap: anywhere; }
+.tile .pico { width: 60px; height: 60px; border-radius: 18px; }
+.tile > span { white-space: nowrap; }
+.tile:active { background: rgba(var(--hi-rgb), .1); }
+.tile.soon { opacity: .45; }
+.tile.soon small { color: var(--muted); font-size: 11px; font-weight: 500; }
+/* a tile at the start of a list row, and beside a title */
+.row-lead .pico { width: 40px; height: 40px; border-radius: 12px; }
+.top-title .pico { display: inline-grid; width: 26px; height: 26px; border-radius: 8px; vertical-align: -6px; margin-right: 8px; }
+/* money: a bar per category, a line being written, a file to pick */
+.bars { display: grid; gap: 12px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 14px; }
+.bar-row b { color: var(--bright); }
+.bar-row .bar { grid-column: 1 / -1; display: block; height: 8px; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--hi)); }
+.line-edit { padding: 14px; }
+.input.file { height: auto; padding: 12px 16px; }
+.input.file::file-selector-button { margin-right: 12px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(var(--hi-rgb), .3); background: rgba(var(--hi-rgb), .1); color: var(--bright); font: 600 14px var(--f-body); }
+button.sum { border: 1px solid rgba(var(--hi-rgb), .14); font: inherit; cursor: pointer; }
+/* a person's planet */
+.profile { display: grid; justify-items: center; text-align: center; }
+.profile .facts { justify-items: center; width: 100%; }
+.planet { width: 120px; height: 120px; border-radius: 50%; margin-bottom: 8px; }
+.planet.sm { width: 44px; height: 44px; margin: 0; }
+/* a meter: how full */
+.meter { display: grid; gap: 6px; margin: 10px 0; }
+.meter-top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.meter-top b { color: var(--bright); font-weight: 600; }
+.meter .bar { display: block; height: 8px; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--hi)); }
+.switch > span small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; }
+/* board: a sticky note, its colour dot in a list, a picture */
+.sticky { padding: 22px 20px; border-radius: 6px 6px 18px 6px; background: var(--c, #FFC069); color: #2a1a10; font: 500 18px/1.45 var(--f-body); box-shadow: 0 14px 30px -18px #000; transform: rotate(-.6deg); }
+.sticky-dot { display: block; width: 22px; height: 22px; border-radius: 6px; background: #FFC069; }
+.board-img, .shot img { width: 100%; height: auto; border-radius: 12px; }
+.shot { margin: 0; display: grid; gap: 8px; }
+.input.mono { font-family: var(--f-mono, ui-monospace, monospace); }
+
+/* the tile drawings' colours (tiles.js: Nova Desk's drawings, their inline styles as classes) */
+.pico .ts1 { fill:none;stroke:var(--ig);stroke-width:1.3;opacity:.55; }
+.pico .ts2 { fill:var(--ig);opacity:.22; }
+.pico .ts3 { fill:var(--ia); }
+.pico .ts4 { fill:var(--ib); }
+.pico .ts5 { fill:none;stroke:var(--ia);stroke-width:2; }
+.pico .ts6 { fill:none;stroke:var(--ic);stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+.pico .ts7 { fill:var(--ig); }
+.pico .ts8 { fill:var(--ic); }
+.pico .ts9 { fill:var(--ic);opacity:1; }
+.pico .ts10 { fill:var(--ig);opacity:.2; }
+.pico .ts11 { fill:none;stroke:var(--ig);stroke-width:2;opacity:.75; }
+.pico .ts12 { fill:none;stroke:var(--ib);stroke-width:2.2;opacity:.5; }
+.pico .ts13 { fill:var(--ib);opacity:.5; }
+.pico .ts14 { fill:none;stroke:var(--ic);stroke-width:2.4;stroke-linecap:round; }
+.pico .ts15 { fill:var(--ib);opacity:.45; }
+.pico .ts16 { fill:var(--ia);opacity:0.55; }
+.pico .ts17 { fill:var(--ia);opacity:0.45; }
+.pico .ts18 { fill:var(--ib);opacity:.55; }
+.pico .ts19 { fill:none;stroke:var(--ia);stroke-width:1.3; }
+.pico .ts20 { fill:none;stroke:var(--ia);stroke-width:1.1; }
+.pico .ts21 { fill:none;stroke:var(--ia);stroke-width:1.4;opacity:.7; }
+.pico .ts22 { fill:none;stroke:var(--ic);stroke-width:.9;opacity:.6; }
+.pico .ts23 { fill:var(--ig);opacity:.18; }
+.pico .ts24 { fill:none;stroke:var(--ib);stroke-width:1.2;opacity:.8; }
+.pico .ts25 { fill:none;stroke:var(--ib);stroke-width:.9;opacity:.55; }
+.pico .ts26 { fill:var(--ig);opacity:.85; }
+.pico .ts27 { fill:var(--ic);opacity:.7; }
+.pico .ts28 { fill:var(--ig);opacity:.16; }
+.pico .ts29 { fill:var(--ia);opacity:.14; }
+.pico .ts30 { fill:none;stroke:var(--ia);stroke-width:1.3;opacity:.85; }
+.pico .ts31 { fill:var(--ig);opacity:.35; }
+.pico .ts32 { fill:none;stroke:var(--ia);stroke-width:6;stroke-linecap:round;opacity:.2; }
+.pico .ts33 { fill:none;stroke:var(--ia);stroke-width:2.6;stroke-linecap:round;opacity:.6; }
+.pico .ts34 { fill:var(--ig);opacity:.3; }
+.pico .ts35 { fill:none;stroke:var(--ia);stroke-width:1.8;stroke-linecap:round; }
+.pico .ts36 { fill:var(--iw); }
+.pico .ts37 { fill:var(--ia);opacity:.32; }
+.pico .ts38 { fill:none;stroke:var(--ia);stroke-width:1.6;opacity:.55;stroke-linecap:round; }
+.pico .ts39 { fill:none;stroke:var(--ig);stroke-width:1.3;opacity:.7; }
+.pico .ts40 { fill:var(--ig);opacity:.32; }
+.pico .ts41 { fill:var(--ig);opacity:.14; }
+.pico .ts42 { fill:none;stroke:var(--ia);stroke-width:4.5;stroke-linecap:round;opacity:.3; }
+.pico .ts43 { fill:none;stroke:var(--ig);stroke-width:4.5;stroke-linecap:round;opacity:.25; }
+.pico .ts44 { fill:none;stroke:var(--ig);stroke-width:1.6;stroke-linecap:round; }
+.pico .ts45 { fill:none;stroke:var(--ia);stroke-width:3;stroke-linecap:round;stroke-linejoin:round; }
+.pico .ts46 { fill:none;stroke:var(--ig);stroke-width:3;stroke-linecap:round; }
+.pico .ts47 { fill:var(--ib);opacity:.35; }
+.pico .ts48 { stroke:var(--ia);stroke-width:1.2; }
+.pico .ts49 { fill:var(--ia);opacity:.28; }
+.pico .ts50 { stroke:var(--ib);stroke-width:2.6;stroke-linecap:round; }
+.pico .ts51 { fill:var(--ia);opacity:.5; }
+.pico .ts52 { stroke:var(--ia);stroke-width:2.2;stroke-linecap:round;opacity:.55; }
+.pico .ts53 { fill:none;stroke:var(--ic);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round; }
+.pico .ts54 { fill:none;stroke:var(--ig);stroke-width:1.2;opacity:.5; }
+.pico .ts55 { fill:none;stroke:var(--ib);stroke-width:5.6;stroke-linecap:round; }
+.pico .ts56 { fill:none;stroke:var(--ia);stroke-width:1.4;stroke-linecap:round;opacity:.6; }
+.pico .ts57 { fill:none;stroke:var(--ic);stroke-width:4.6;stroke-linecap:round; }
+.pico .ts58 { fill:var(--ia);opacity:.78; }
+.pico .ts59 { stroke:var(--ib);stroke-width:1.4; }
+.pico .ts60 { fill:none;stroke:var(--ib);stroke-width:1;opacity:.75; }
+.pico .ts61 { fill:var(--ib);opacity:1; }
+/* the tiles' names, row by row (phone.js fitTiles): smaller, then Nova Desk's short names, then Nova Desk's
+   smallest (8.5px), then only read out */
+.nt-short { display: none; }
+.nt-row.tight .nt { font-size: 9px; letter-spacing: -.01em; }
+.nt-row.short .nt:has(.nt-short) .nt-name { display: none; }
+.nt-row.short .nt-short { display: block; position: relative; text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 6px rgba(0, 0, 0, .45); }
+.nt-row.tiny .nt { font-size: 8.5px; letter-spacing: -.02em; padding-inline: 1px; }
+.nt-row.names-off .nt { padding-top: 0; align-content: center; }
+.nt-row.names-off .nt :is(.nt-name, .nt-short) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.nt-row.names-off .nt > .pico { place-items: center; padding: 0; }
+
+/* ---- Nova Phone as a whole (the shell, 23 Oct 2026) ---- */
+/* your planet on the More button, a tap from every main screen (More opens on your card) */
+.more-btn { position: relative; }
+/* a number on a tile in More, as on the Nova tiles */
+.tile { position: relative; }
+.tile .tab-badge { top: 0; right: calc(50% - 40px); }
+.row-end .tab-badge, .row-lead .tab-badge { position: static; display: inline-block; box-shadow: none; }
+/* Settings → Text size: larger words in the page (the title bar and the Nova tiles keep their size) */
+html[data-size="large"] .page-in { zoom: 1.12; }
+/* Settings → Animations off: nothing slides or fades in */
+html[data-motion="calm"] .sheet[open], html[data-motion="calm"] .page-in { animation: none; }
+html[data-motion="calm"] *, html[data-motion="calm"] *::before, html[data-motion="calm"] *::after { transition-duration: 0s !important; }
+/* Settings → Starfield off, or the battery saver on: the sky without its stars */
+html[data-stars="off"] .app::before, html.nova-saver .app::before { display: none; }
+html.nova-saver .skel i { animation: none; }
+/* a toast with a button in it (Undo): the words, then the button on the same line, onto the next if it's long */
+.toast.has-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 8px 8px 20px; }
+.toast-action { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: rgba(var(--void-rgb), .12); color: inherit; font: 700 15px/1 var(--f-body); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.toast-action:active { background: rgba(var(--void-rgb), .22); }
+/* voice commands (voice.js): the microphone, glowing while it listens */
+.voice-ring { justify-self: center; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; color: var(--hi); background: rgba(var(--hi-rgb), .1); box-shadow: 0 0 0 1px rgba(var(--hi-rgb), .3); }
+.voice-ring svg.i { width: 34px; height: 34px; }
+.voice-ring.on { background: rgba(var(--hi-rgb), .22); box-shadow: 0 0 0 6px rgba(var(--hi-rgb), .14), 0 0 0 1px var(--hi); }
+.voice-ring.thinking { opacity: .7; }
+.voice-heard { margin: 0; text-align: center; color: var(--bright); font-weight: 600; overflow-wrap: anywhere; }
+.voice-answer { margin: 0; padding: 14px 16px; border-radius: 16px; background: rgba(var(--panel-2-rgb), .9); line-height: 1.5; overflow-wrap: anywhere; }
+.voice-help { margin: 0; text-align: center; }
+/* More: your card first, the places as tiles or as a list saying what each is for */
+.more-me .more-planet { width: 96px; height: 96px; }
+.more-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 6px; }
+.more-world { margin: 0 0 4px; }
+.more-view { margin-top: 4px; }
+.more-soon { opacity: .55; }
+.more-status { margin: 0 4px; text-align: center; }
+.more-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
+.more-act { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 72px; padding: 8px 4px; border-radius: 16px; border: 1px solid rgba(var(--hi-rgb), .22); background: rgba(var(--hi-rgb), .08); color: var(--bright); font: 600 13px/1.2 var(--f-body); text-align: center; overflow-wrap: anywhere; }
+.more-act svg.i { color: var(--hi); }
+.more-act:active { background: rgba(var(--hi-rgb), .18); }
+
+/* ---- One screen: the page never scrolls; under the screen's top parts its content scrolls in its own area (phone.js
+   scrollArea; the user, 29 Oct 2026: "make the area scrollable in a contents sense with some kind of fitting
+   indicator", "the navigation arrows and number are on all the apps … I don't like them"). A slim bar on the Nova tiles'
+   top edge, split by the Nova handle, shows where you are and how much there is (cosmo-glass.css .nt-rail); the edge with more beyond it fades out ---- */
+.page.sc-page { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 6px; }
+.page.sc-page > .page-in { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: clip; }
+.page-in > .sc-area { position: relative; flex: 1 1 0; min-height: 0; display: flex; margin-inline: -6px; }
+.sc-in { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 10px; align-content: start; padding: 2px 6px 12px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sc-in::-webkit-scrollbar { display: none; }
+.sc-area.sc-down > .sc-in { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.sc-area.sc-up > .sc-in { -webkit-mask-image: linear-gradient(transparent, #000 22px); mask-image: linear-gradient(transparent, #000 22px); }
+.sc-area.sc-up.sc-down > .sc-in { -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 26px), transparent); }
