@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="docs/media/banner.jpg" alt="Portal on three phones: Quests, the smart calendar with this week at a glance, and Alerts with a booking" width="900">
+<img src="docs/media/banner.jpg" alt="Nova Bot: the NovaBot chat widget in three of its themes, Violet, Novacane and Aurora, beside the title" width="900">
 
 # Nova Bot
 
-**The front desk that never closes: a website assistant, a staff app and the engines behind Nova Agent, for Novacane Studios.**
+**The front desk that never closes: a website assistant, a staff app and the back office behind Nova Agent, for Novacane Studios.**
 
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/workers/)
 [![Claude](https://img.shields.io/badge/AI-Claude-D97757?logo=anthropic&logoColor=white)](https://www.anthropic.com/claude)
 [![D1](https://img.shields.io/badge/database-D1%20(SQLite)-003B57?logo=sqlite&logoColor=white)](https://developers.cloudflare.com/d1/)
-[![Tests](https://img.shields.io/badge/tests-388%20passing-2EA44F?logo=vitest&logoColor=white)](#tests)
+[![Tests](https://img.shields.io/badge/tests-900%2B-2EA44F?logo=vitest&logoColor=white)](#tests)
 [![Nova Agent](https://img.shields.io/badge/works%20with-Nova%20Agent-B026FF)](https://github.com/tuniveza/nova-agent)
 [![Licence](https://img.shields.io/badge/licence-all%20rights%20reserved-555)](#licence)
 
@@ -18,7 +18,7 @@
 ---
 
 Nova Bot runs on Cloudflare Workers for [Novacane Studios](https://novacane.co.uk), a
-recording studio in London. One Worker does four jobs:
+recording studio in London. One Worker does five jobs:
 
 | | What it is | Where |
 |---|---|---|
@@ -26,6 +26,7 @@ recording studio in London. One Worker does four jobs:
 | ✦ **Portal** | The staff app: enquiries, chats, a smart calendar, quests, alerts, a staff chat with NovaBot, sign-in, everyone's planet and the team | Nova Agent's Portal panel (copied into `public/portal/`), `src/app-page.js`, `src/portal/` |
 | ✦ **Admin pages** | Password-protected pages for referrals, enquiries, conversations, feedback, the booking system and the master list of links | `src/admin.js` |
 | ✦ **Suite engines** | The memory behind **Index** and the sign-in behind **Portal**, shared by every Nova app | `src/memory/`, `src/portal/` |
+| ✦ **Back office** | Money and invoices, contracts, the inbox, live chat, email campaigns, outreach, social posts, fan sign-ups and a public status page | `src/money.js`, `src/contracts.js`, `src/inbox.js` and friends |
 
 It comes with a **sandbox**, so you can run the whole thing on your own computer without
 any accounts.
@@ -37,10 +38,13 @@ any accounts.
 ## Contents
 
 - [NovaBot, on the website](#novabot-on-the-website)
+- [Options: sound, themes and position](#options-sound-themes-and-position)
+- [The booking page](#the-booking-page)
 - [Portal, the staff app](#portal-the-staff-app)
 - [The admin pages](#the-admin-pages)
-- [Index: the memory engine](#nova-index-the-memory-engine)
-- [Portal: one sign-in for the suite](#nova-portal-one-sign-in-for-the-suite)
+- [The back office](#the-back-office)
+- [Index: the memory engine](#index-the-memory-engine)
+- [Portal: one sign-in for the suite](#portal-one-sign-in-for-the-suite)
 - [How it works](#how-it-works)
 - [Run it locally (sandbox)](#run-it-locally-sandbox)
 - [The build step](#the-build-step)
@@ -56,7 +60,7 @@ any accounts.
 <table>
   <tr>
     <td width="50%"><img src="docs/media/booking-card.gif" alt="Animated demo: typing a question, opening the booking card, choosing a session, day and time, and filling in details" width="100%"></td>
-    <td width="50%"><img src="docs/media/hero.jpg" alt="NovaBot's chat widget open on a page, in Novacane's magenta and violet theme" width="100%"><br><sub>The chat widget on a page.</sub><br><br><img src="docs/media/booking-card.jpg" alt="The booking card with free start times and the visitor's details filled in" width="100%"><br><sub>The booking card: session, day, free start times and details, all in the chat.</sub></td>
+    <td width="50%"><img src="docs/media/hero.jpg" alt="NovaBot's chat widget open on a page, in Novacane's magenta and violet theme" width="100%"><br><sub>The chat widget on a page, with one of its professional greetings.</sub><br><br><img src="docs/media/booking-card.jpg" alt="The booking card with free start times and the visitor's details filled in" width="100%"><br><sub>The booking card: session, day, free start times and details, all in the chat.</sub></td>
   </tr>
 </table>
 
@@ -71,7 +75,9 @@ any accounts.
 - **The chat widget** (`public/novabot.js`, `public/novabot.css`): opens after the page
   loads, keeps out of the way of buttons and forms, remembers the conversation across
   pages, and has a "Keep chat closed" switch. Optional voice: speak to it (Whisper on
-  Workers AI) and hear replies (the browser's voice or MeloTTS).
+  Workers AI) and hear replies (the browser's voice or MeloTTS). It greets visitors with one
+  of 16 professional greetings, uses its own font and size whatever the website's, and the
+  website's cursor follows the chosen theme.
 - **Booking links and free times** (`src/nova/booking.js`): the sessions and prices in
   `src/nova/studio.js`, and the free start times in the studio's Google Calendar.
 - **The booking card** (`src/nova/booking-form.js`): "Book a session" opens a card in the chat
@@ -82,6 +88,39 @@ any accounts.
   admin pages, and can be emailed (the studio's own mail server).
 - **Safety**: per-visitor rate limits, only allowed websites can use the chat, spam
   limits on enquiries, and IP addresses stored only as a hash.
+
+## Options: sound, themes and position
+
+The cogwheel at the bottom left of the chat opens **Options**. Everything is remembered in
+the visitor's own browser.
+
+<table>
+  <tr>
+    <td width="36%"><img src="docs/media/options.jpg" alt="The Options panel: this hour's sound, volume, seven themes, tinting the website, and five positions" width="100%"><br><sub>Options, open over the chat.</sub></td>
+    <td width="32%"><img src="docs/media/themes.gif" alt="Animation: pressing each theme in turn, Novacane, Violet, Ember, Gold, Aurora, Ocean and Mono, and the whole chat changes colour" width="100%"><br><sub>The seven themes.</sub></td>
+    <td width="32%"><img src="docs/media/position.gif" alt="Animation: the chat moving to the left, the centre, the top left, the top right and back to the right of the page" width="100%"><br><sub>Five positions.</sub></td>
+  </tr>
+</table>
+
+- **Sound**: each hour has its own ambient sound. Keep it, ask for a new one, or set the volume.
+- **Theme**: Novacane, Violet, Ember, Gold, Aurora, Ocean or Mono. The website's own cursor
+  and buttons follow the theme too.
+- **Tint the website**: off, soft or strong, with or without its videos.
+- **Position**: left, centre, right, top left or top right (right unless chosen). The chat
+  keeps the same sensible size on every screen.
+
+## The booking page
+
+<p align="center">
+  <img src="docs/media/book-page.jpg" alt="The booking page: Book a session, with each session, what it includes and its price" width="720"><br>
+  <sub><code>/book</code>: every session with what it includes and its price, then the day, time and details.</sub>
+</p>
+
+`/book` (`src/nova/book-page.js`) is the same booking system as the card in the chat. Each
+stage of a booking shows in the studio's Google Calendar: **HOLD**, **BOOKED NOT PAID**,
+**DEPOSIT PAID**, **PAID IN FULL**, and **CANCELLED** or **DIDN'T PAY**, kept greyed out and
+free. The calendar can use a Google account of its own (Portal → Admin → Google → Calendar
+account), with a sign-in link to send its owner.
 
 ## Portal, the staff app
 
@@ -116,6 +155,23 @@ it sends you to Portal and back.
 The master list is kept in the database (`settings`), never in the code, because the code
 is public. Portal's Nova Agent sheet reads the same list from `/app/api/links`
 (`src/links.js`).
+
+## The back office
+
+Behind Nova Agent's panels (on Nova Desk at the studio, and Nova Phone on the go), this Worker
+keeps the studio's business running. **Anything an AI drafts waits for an admin to approve
+it**: who can do what is decided in the routes, whatever any AI says.
+
+| Part | What it does | Where |
+|---|---|---|
+| **Money and the Invoicer** | Invoices, payments against them and expenses. Each invoice has four stages (deposit due, balance due, overdue, paid) as a branded page to print or save as a PDF, with a short email and a Monzo link ready to pay | `src/money.js`, `src/invoicer.js` |
+| **Contracts** | Written from the studio's templates, changed by hand or in words ("change the payment terms to 60 days"). Every change is a version. Signed on Nova's own signing page or through Dropbox Sign, and nothing is sent until an admin presses Send | `src/contracts.js`, `src/contracts-templates.js` |
+| **Inbox and live chat** | Enquiries sorted like support tickets, a spam filter and saved replies. Staff can take over a website chat, and NovaBot steps aside | `src/inbox.js`, `src/livechat.js` |
+| **Outreach** | One-to-one emails, newsletters to fans and clients, and the **Funnel**: first emails to people in music, sent slowly from the studio's Gmail. **Aria**, the social media manager, plans and writes posts | `src/outreach.js`, `src/campaigns.js`, `src/funnel.js`, `src/aria.js` |
+| **Social and fans** | Facebook and Instagram posts after an admin approves them, and the fan sign-up page (`/join`) with an email to confirm | `src/social.js`, `src/fans.js` |
+| **Email** | Every Nova email can go from the studio's Gmail (`MAIL_VIA=gmail`). If Gmail can't send, the caller is told; nothing waits silently in a queue | `src/google/gmail.js`, `src/enquiries.js` |
+| **Status and routes** | `/status`: a public page, no sign-in and no personal data, saying whether each part of Nova works right now. **Nova Routes** (`/routes/`, admins only, on the VPS) shows every exchange at a glance, so a bottleneck shows at once, with a digest at 08:00, 13:00 and 18:00 | `src/status.js`, `vps/routes/` |
+| **Today in music** | The ten most-played songs across twelve big markets for Nova Agent's front page, from Apple Music's charts or the iTunes Store when Apple Music turns it away | `src/music-world.js` |
 
 ## Index: the memory engine
 
@@ -333,6 +389,9 @@ Everything secret is a **Wrangler secret** (`npx wrangler secret put NAME`), or 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: Admin → Google keeps the same key without them (Notes' Google Docs, Calendar and Gmail for bookings; Google is never a way to sign in, Portal is) |
 | `GOOGLE_REFRESH_TOKEN`, `GOOGLE_CALENDAR_ID`, `GOOGLE_ACCOUNT` | Optional overrides; normally set by "Connect Google" on `/admin/connections` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Bookings: deposits and payments |
+| `MAIL_VIA` | `gmail` sends every Nova email from the studio's Gmail |
+| `DROPBOX_SIGN_API_KEY` | Optional: contracts signed through Dropbox Sign |
+| `META_PAGE_ID`, `META_PAGE_TOKEN`, `META_IG_USER_ID` | Optional: Facebook and Instagram posts |
 
 Plain variables (in `wrangler.jsonc` or `--var`): `PUBLIC_URL`, `SANDBOX`.
 
@@ -387,7 +446,7 @@ npm test            # watch mode
 npx vitest run      # once
 ```
 
-About 850 tests across 61 files, fully offline: they run inside the Workers runtime
+About 900 tests across 63 files, fully offline: they run inside the Workers runtime
 (`@cloudflare/vitest-plugin`) with a local database and fake versions of Claude, Google,
 Stripe and the mail server (`test/fakes.js`). Every key in `vitest.config.mjs` is a
 test-only stand-in. `test/switch.spec.js` tests the VPS pass-through. The memory engine and
